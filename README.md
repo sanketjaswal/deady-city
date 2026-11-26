@@ -108,7 +108,8 @@ The game reads its link when it loads (`src/game/platform.js`):
 | `test=1` | Developer check: the platform validates the score but saves nothing. |
 
 - **Trial**: play as often as you like; the score is never sent anywhere. Restart / Hunt again / Home are available.
-- **Final**: one run. No Restart, Hunt again or Home (in the pause menu or on game over). When the run ends the score is POSTed as `{ id, gname, score, timeTaken }` (time in seconds of real play); if it fails, **Try again** resends it. A final run counts as used the moment it starts: progress is saved every second, and if the page is refreshed or closed mid-run, opening the link again ends the run with the score reached so far and sends it. After that the link only shows the saved score (on that device).
+- **Final**: no Restart, Hunt again or Home inside a run (pause menu or game over). When a run ends its score is POSTed as `{ id, gname, score, timeTaken }` (time in seconds of real play); if that fails, **Try again** resends it, and unsent scores are resent the next time the link opens.
+- **Final runs per player** (admin → Player & rewards → Sitero platform, default 1): how many final runs one link gets on a device. After each run, **Next final run · N left** starts the next one; when none are left the link only shows "All final runs played". A run cut short by a refresh or closed tab still counts, with the score it had (sent when the link opens again). 0 = no limit in the game: the platform decides.
 
 Example final link:
 `https://<app>.herokuapp.com/?id=player%40mail.com%7CPlayer%20Name%7CTeam%20A&game=Dead%20City&admin=<base64 api url>&platform=<base64 leaderboard url>`

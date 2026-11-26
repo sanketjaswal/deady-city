@@ -389,6 +389,8 @@ const RENDER = {
         field(`${P}.criticalPct`, 'Critical below (%)', 'range', { min: 1, max: 50, help: 'After a wave, with no kit, standing still recovers health…' }),
         field(`${P}.recoverTo`, '…up to (%)', 'range', { min: 1, max: 60 }),
         field(`${P}.recoverSeconds`, 'Recovery time (s)', 'range', { min: 1, max: 30 })),
+      card('Sitero platform', 'A link with id=email|name|team is a FINAL run: its score is sent to the platform leaderboard. Without it, it is a TRIAL run and nothing is saved.',
+        field('platform.finalRuns', 'Final runs per player', 'range', { min: 0, max: 20, help: 'How many final runs one player can play from their link (counted on their device). Each run is scored and sent. A run cut short by a page refresh still counts, with the score it had. 0 = no limit: the platform decides.' })),
     );
   },
 

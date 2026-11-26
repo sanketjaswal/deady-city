@@ -168,6 +168,7 @@ export class Game {
       else if (a === 'restart') !this.locked() && this.restart();
       else if (a === 'home') !this.locked() && this.toMenu();
       else if (a === 'retrySubmit') this.sendScore();
+      else if (a === 'nextRun') this.nextFinalRun();
       else if (a === 'board') this.openBoard();
       else if (a === 'closePerks') this.closeModal('perks');
     });
@@ -320,6 +321,7 @@ export class Game {
   }
 
   startRun() {
+    if (this.session.final && !this.beginFinalRun()) return;
     this.sound.init(this.cfg, (u) => resolveUrl(u, this.apiBase));
     this.sound.startAmbience();
     if (this.cfg.sound.musicOn) this.sound.startMusic();
@@ -378,7 +380,7 @@ export class Game {
       this.startWave(1);
     });
     this.post('start', { mode: this.session.mode });
-    this.saveFinalProgress('running');
+    this.saveFinalProgress();
     this.saveT = 0;
   }
 
@@ -387,65 +389,153 @@ export class Game {
     return this.session.final && this.state !== 'menu';
   }
 
+  // ---- trial / final runs ------------------------------------------------
+  // Final runs on this device, kept in localStorage per player + game:
+  //   { used: runs started, running: run in progress | null, pending: [scores not yet saved] }
+  // (test links keep it in memory only, so they never lock anyone out)
+  finalLimit() {
+    return Math.max(0, Math.round(this.cfg.platform?.finalRuns ?? 1));
+  }
+
+  runsLeft() {
+    const lim = this.finalLimit();
+    return lim === 0 ? Infinity : Math.max(0, lim - this.runRec.used);
+  }
+
+  loadRunRec() {
+    const S = this.session;
+    let r = null;
+    if (!S.test) {
+      try {
+        r = JSON.parse(localStorage.getItem(doneKey(S)) || 'null');
+      } catch {}
+    }
+    // older format: one record { status: 'running' | 'done', score, ... }
+    if (r && r.status) r = { used: 1, running: r.status === 'running' ? r : null, pending: [], last: r.status === 'done' ? r : null };
+    return { used: 0, running: null, pending: [], last: null, ...(r || {}) };
+  }
+
+  saveRunRec() {
+    if (this.session.test) return;
+    try {
+      localStorage.setItem(doneKey(this.session), JSON.stringify(this.runRec));
+    } catch {}
+  }
+
   // home screen label + page mode (hides restart / home buttons on a final run)
   applySession() {
     const S = this.session;
     document.body.classList.toggle('final-run', S.final);
-    $('modeTag').innerHTML = S.final
-      ? `<b>FINAL RUN</b> · ${esc(S.name.toUpperCase())} · ONE CHANCE`
-      : 'TRIAL RUN · YOUR SCORE IS NOT SAVED';
     $('bestLbl').classList.toggle('hidden', S.final);
     $('boardBtn').classList.toggle('hidden', !S.board);
     $('overNote').textContent = S.final ? '' : 'TRIAL RUN · SCORE NOT SAVED';
+    if (!S.final) {
+      $('modeTag').innerHTML = 'TRIAL RUN · YOUR SCORE IS NOT SAVED';
+      return;
+    }
     // closing or refreshing during a final run: store the score reached so far
     window.addEventListener('pagehide', () => {
-      if (S.final && (this.state === 'play' || this.state === 'countdown')) this.saveFinalProgress('running');
+      if (this.state === 'play' || this.state === 'countdown') this.saveFinalProgress();
     });
-    // this player already started their final run on this device
-    if (S.final) {
-      let rec = null;
-      try {
-        rec = JSON.parse(localStorage.getItem(doneKey(S)) || 'null');
-      } catch {}
-      if (rec && rec.status === 'running') this.finishCutRun(rec);
-      else if (rec) this.showFinalDone(rec);
+    this.runRec = this.loadRunRec();
+    const R = this.runRec;
+    // a run cut short by a refresh / closed tab ends with the score it had
+    let cut = null;
+    if (R.running) {
+      cut = R.running;
+      R.pending.push(cut);
+      R.running = null;
+      this.saveRunRec();
     }
+    this.updateModeTag();
+    if (cut) this.showRunResult(cut, 'RUN ENDED WHEN THE PAGE WAS RELOADED');
+    else if (R.pending.length) this.showRunResult(R.pending[R.pending.length - 1], 'NOT SAVED YET');
+    else if (this.runsLeft() <= 0) this.showNoRunsLeft();
   }
 
-  // FINAL run progress, saved while playing: a refresh ends the run with this score
-  saveFinalProgress(status = 'running') {
+  updateModeTag() {
     const S = this.session;
     if (!S.final) return;
-    const rec = { status, score: this.score + Math.floor(this.maxS || 0), wave: this.wave || 1, kills: this.kills || 0, runTime: Math.round((this.runTime || 0) * 10) / 10, at: Date.now() };
-    try {
-      localStorage.setItem(doneKey(S), JSON.stringify(rec));
-    } catch {}
+    const lim = this.finalLimit(), left = this.runsLeft();
+    const runs = lim === 0 ? '' : lim === 1 ? ' · ONE CHANCE' : ` · ${left} OF ${lim} RUNS LEFT`;
+    $('modeTag').innerHTML = `<b>FINAL RUN</b> · ${esc(S.name.toUpperCase())}${runs}`;
   }
 
-  // the final run was cut short (page refreshed / closed): its score so far is final
-  finishCutRun(rec) {
+  // called by startRun: false = no final runs left
+  beginFinalRun() {
+    const R = this.runRec;
+    if (this.runsLeft() <= 0) {
+      this.showNoRunsLeft();
+      return false;
+    }
+    R.used++;
+    R.running = { n: R.used, score: 0, wave: 1, kills: 0, runTime: 0, at: Date.now() };
+    this.saveRunRec();
+    this.updateModeTag();
+    return true;
+  }
+
+  // progress of the run being played (saved every second and when the page closes)
+  saveFinalProgress() {
+    const R = this.runRec;
+    if (!this.session.final || !R?.running) return;
+    Object.assign(R.running, { score: this.score + Math.floor(this.maxS || 0), wave: this.wave || 1, kills: this.kills || 0, runTime: Math.round((this.runTime || 0) * 10) / 10, at: Date.now() });
+    this.saveRunRec();
+  }
+
+  // the player died: this run's score goes in the queue and is sent
+  endFinalRun() {
+    const R = this.runRec;
+    this.saveFinalProgress();
+    if (R.running) {
+      R.pending.push(R.running);
+      R.running = null;
+      this.saveRunRec();
+    }
+    this.updateNextRun();
+    this.sendScore();
+  }
+
+  // game-over screen of a final run when the page opens (cut-short or unsaved run)
+  showRunResult(run, note) {
     this.state = 'done';
     this.show('home', false);
-    Object.assign(this, { finalScore: rec.score, wave: rec.wave, kills: rec.kills, runTime: rec.runTime, submitted: false });
+    Object.assign(this, { finalScore: run.score, wave: run.wave, kills: run.kills, runTime: run.runTime });
     $('overTitle').textContent = 'YOUR HUNT IS OVER';
     $('overStats').innerHTML = `
-      <div><b>${rec.wave}</b><span>WAVE</span></div>
-      <div><b>${rec.kills}</b><span>KILLS</span></div>
-      <div class="best"><b>${rec.score}</b><span>FINAL SCORE · RUN ENDED WHEN THE PAGE WAS RELOADED</span></div>`;
+      <div><b>${run.wave}</b><span>WAVE</span></div>
+      <div><b>${run.kills}</b><span>KILLS</span></div>
+      <div class="best"><b>${run.score}</b><span>FINAL SCORE · ${esc(note)}</span></div>`;
+    this.updateNextRun();
     this.show('over', true);
     this.sendScore();
   }
 
-  showFinalDone(done) {
+  showNoRunsLeft() {
+    const last = this.runRec.last;
     this.state = 'done';
     this.show('home', false);
     $('overTitle').textContent = 'YOUR HUNT IS OVER';
-    $('overStats').innerHTML = `
-      <div><b>${done.wave}</b><span>WAVE</span></div>
-      <div><b>${done.kills}</b><span>KILLS</span></div>
-      <div class="best"><b>${done.score}</b><span>YOUR FINAL SCORE</span></div>`;
-    this.submitStatus('ok', 'SCORE SAVED', 'You have already played your final run.');
+    $('overStats').innerHTML = last
+      ? `<div><b>${last.wave}</b><span>WAVE</span></div><div><b>${last.kills}</b><span>KILLS</span></div><div class="best"><b>${last.score}</b><span>YOUR LAST FINAL SCORE</span></div>`
+      : '';
+    this.submitStatus('ok', 'ALL FINAL RUNS PLAYED', this.finalLimit() === 1 ? 'You have played your final run.' : `You have played all ${this.finalLimit()} final runs.`);
+    this.updateNextRun();
     this.show('over', true);
+  }
+
+  // "NEXT FINAL RUN" on the game-over screen while runs are left
+  updateNextRun() {
+    const left = this.session.final ? this.runsLeft() : 0;
+    $('nextRunBtn').classList.toggle('hidden', left <= 0);
+    $('nextRunText').textContent = left === Infinity ? 'NEXT FINAL RUN' : `NEXT FINAL RUN · ${left} LEFT`;
+  }
+
+  nextFinalRun() {
+    if (!this.session.final || this.runsLeft() <= 0 || (this.state !== 'dead' && this.state !== 'done')) return;
+    this.closeAll();
+    this.zombies.clear();
+    this.startRun();
   }
 
   submitStatus(kind, text, sub = '') {
@@ -456,27 +546,26 @@ export class Game {
     $('submitRetry').classList.toggle('hidden', kind !== 'bad');
   }
 
-  // final run: send the score to the platform (retry button calls this again)
+  // send every final score not saved yet, oldest first (TRY AGAIN calls this too)
   async sendScore() {
-    const S = this.session;
-    if (!S.final || this.submitted || this.submitting || this.finalScore == null) return;
+    const S = this.session, R = this.runRec;
+    if (!S.final || !R || this.submitting || !R.pending.length) return;
     this.submitting = true;
     this.submitStatus('busy', 'SAVING YOUR SCORE');
-    const res = await submitScore(S, this.finalScore, this.runTime || 0);
+    let res = null;
+    while (R.pending.length) {
+      const run = R.pending[0];
+      res = await submitScore(S, run.score, run.runTime || 0);
+      if (!res.ok) break;
+      R.pending.shift();
+      R.last = run;
+      this.saveRunRec();
+    }
     this.submitting = false;
     if (res.ok) {
-      this.submitted = true;
-      this.submitStatus('ok', S.test ? 'TEST OK · NOTHING SAVED' : 'SCORE SAVED', res.messages.join(' · '));
-      if (S.test) {
-        // test links never lock the player out
-        try {
-          localStorage.removeItem(doneKey(S));
-        } catch {}
-      } else {
-        try {
-          localStorage.setItem(doneKey(S), JSON.stringify({ status: 'done', score: this.finalScore, wave: this.wave, kills: this.kills, at: Date.now() }));
-        } catch {}
-      }
+      const left = this.runsLeft();
+      const sub = [res.messages.join(' · '), left === 0 ? 'That was your last final run.' : ''].filter(Boolean).join(' ');
+      this.submitStatus('ok', S.test ? 'TEST OK · NOTHING SAVED' : 'SCORE SAVED', sub);
     } else this.submitStatus('bad', 'COULD NOT SAVE YOUR SCORE', res.messages.join(' · '));
   }
 
@@ -932,10 +1021,7 @@ export class Game {
       <div><b>${Math.floor(this.maxS)} m</b><span>DISTANCE</span></div>
       <div class="best"><b>${score}</b><span>${label}</span></div>`;
     $('submitBox').classList.add('hidden');
-    if (S.final) {
-      this.saveFinalProgress('running'); // kept until the platform confirms the save
-      this.sendScore();
-    } // trial scores are never sent anywhere
+    if (S.final) this.endFinalRun(); // trial scores are never sent anywhere
     this.after(1.8, () => {
       $('lowHp').classList.remove('on');
       this.show('hud', false);
@@ -1040,7 +1126,7 @@ export class Game {
     this.saveT = (this.saveT || 0) - dt;
     if (this.saveT <= 0 && this.session.final) {
       this.saveT = 1;
-      this.saveFinalProgress('running');
+      this.saveFinalProgress();
     }
     const P = this.cfg.player;
     // movement: joystick / keys. Forward-back along the road (with a limit on how

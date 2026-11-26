@@ -50,6 +50,11 @@ export const DEFAULTS = {
     rewardEvery: 2, // reward choice after every N cleared waves
     headshotMul: 2,
   },
+  platform: {
+    // FINAL runs (link with id=email|name|team) one player gets on one device.
+    // Every final run's score is sent to the platform. 0 = no limit here (the platform decides).
+    finalRuns: 1,
+  },
   waves: {
     baseCount: 6,
     countPerWave: 3,
