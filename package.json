@@ -8,7 +8,8 @@
     "dev": "concurrently -k -n api,web -c red,cyan \"node --watch server/index.js\" \"vite\"",
     "build": "vite build",
     "start": "node server/index.js",
-    "heroku-postbuild": "npm install --include=dev && npm run build"
+    "heroku-postbuild": "npm install --include=dev && npm run build",
+    "push-live": "node scripts/push-to-live.mjs"
   },
   "engines": {
     "node": "20.x"

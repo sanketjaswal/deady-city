@@ -114,3 +114,13 @@ The game reads its link when it loads (`src/game/platform.js`):
 Example final link:
 `https://<app>.herokuapp.com/?id=player%40mail.com%7CPlayer%20Name%7CTeam%20A&game=Dead%20City&admin=<base64 api url>&platform=<base64 leaderboard url>`
 
+## Copy your local setup to the live game
+
+Settings and uploads made in the admin on your computer are stored in `data/` and never reach the live game by themselves (the live game has its own database). To copy them:
+
+```
+npm run push-live -- https://your-app.herokuapp.com
+```
+
+It asks for the live admin password, uploads every file your settings use (files already uploaded by an earlier run are reused) and then saves your settings on the live game, replacing the live ones.
+
