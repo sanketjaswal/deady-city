@@ -120,7 +120,7 @@ Example final link:
 Settings and uploads made in the admin on your computer live in `data/`, which is not in git. To ship them with every deploy:
 
 ```
-npm run seed        # copies data/config.json + the files it uses into seed/
+npm run seed        # copies your local admin settings (from MongoDB / Postgres / data/, as in .env) + the files they use into seed/
 git add seed && git commit -m "Update game setup" && git push
 ```
 

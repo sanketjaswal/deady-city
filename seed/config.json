@@ -14,10 +14,11 @@
     "recoverTo": 15,
     "recoverSeconds": 6,
     "rewardEvery": 2,
-    "headshotMul": 2
+    "headshotMul": 2,
+    "autoReload": false
   },
   "platform": {
-    "finalRuns": 3
+    "finalRuns": 1
   },
   "waves": {
     "baseCount": 6,
@@ -30,7 +31,9 @@
     "healthGrowth": 0.08,
     "speedGrowth": 0.03,
     "runnerFromWave": 2,
-    "bruteFromWave": 3,
+    "bruteFromWave": 4,
+    "bloaterFromWave": 1,
+    "maxBloaters": 1,
     "windowChance": 0.3,
     "breakSeconds": 10,
     "spawnAhead": 34
@@ -50,9 +53,9 @@
       "pulseAmount": 0.75,
       "eyeColor": "#ff3b2f",
       "eyeGlow": 4,
-      "haloColor": "#e1ff00",
-      "halo": 0.05,
-      "haloSize": 0.55,
+      "haloColor": "#ff0000",
+      "halo": 0.1,
+      "haloSize": 0.6,
       "anims": {
         "idle": {
           "file": "",
@@ -90,6 +93,12 @@
           "speed": 1
         }
       },
+      "sounds": {
+        "groan": "",
+        "attack": "",
+        "hit": "",
+        "die": ""
+      },
       "label": "Walker",
       "health": 60,
       "speed": 1.35,
@@ -104,16 +113,16 @@
       "inPlace": true,
       "autoMoves": true,
       "tint": "#ffffff",
-      "tintStrength": 0.74,
-      "glowColor": "#ff2a2a",
-      "glow": 0.05,
-      "pulseSpeed": 2.8,
-      "pulseAmount": 0.4,
+      "tintStrength": 0.22,
+      "glowColor": "#42ff29",
+      "glow": 0.02,
+      "pulseSpeed": 1.8,
+      "pulseAmount": 0.6,
       "eyeColor": "#23d126",
       "eyeGlow": 1.6,
       "haloColor": "#2eff46",
-      "halo": 0.05,
-      "haloSize": 0.5,
+      "halo": 0.1,
+      "haloSize": 0.55,
       "anims": {
         "idle": {
           "file": "hgakd1z1",
@@ -128,7 +137,7 @@
         "run": {
           "file": "yw3rvfgq",
           "clip": "",
-          "speed": 1.7
+          "speed": 1.1
         },
         "hit": {
           "file": "y1rriv91",
@@ -151,6 +160,12 @@
           "speed": 1
         }
       },
+      "sounds": {
+        "groan": "",
+        "attack": "",
+        "hit": "",
+        "die": ""
+      },
       "label": "Runner",
       "health": 40,
       "speed": 3.8,
@@ -158,23 +173,93 @@
       "height": 1.75,
       "score": 15
     },
+    "bloater": {
+      "model": "/uploads/mwxmkreoiw61-Parasite_L_Starkie.fbx",
+      "modelYaw": 0,
+      "modelScale": 1,
+      "inPlace": true,
+      "autoMoves": true,
+      "tint": "#ff9500",
+      "tintStrength": 0,
+      "glowColor": "#ff9500",
+      "glow": 0.05,
+      "pulseSpeed": 0.4,
+      "pulseAmount": 0.1,
+      "eyeColor": "#c8ff3a",
+      "eyeGlow": 1.6,
+      "haloColor": "#ff9d2e",
+      "halo": 0.15,
+      "haloSize": 0.7,
+      "anims": {
+        "idle": {
+          "file": "",
+          "clip": "",
+          "speed": 1
+        },
+        "walk": {
+          "file": "fcm53emz",
+          "clip": "",
+          "speed": 1
+        },
+        "run": {
+          "file": "yw3rvfgq",
+          "clip": "",
+          "speed": 1
+        },
+        "hit": {
+          "file": "qhqpr1so",
+          "clip": "",
+          "speed": 1
+        },
+        "attack": {
+          "file": "jebs51qo",
+          "clip": "",
+          "speed": 1
+        },
+        "death": {
+          "file": "",
+          "clip": "",
+          "speed": 1
+        },
+        "jump": {
+          "file": "",
+          "clip": "",
+          "speed": 1
+        }
+      },
+      "sounds": {
+        "groan": "",
+        "attack": "",
+        "hit": "",
+        "die": ""
+      },
+      "label": "Bloater",
+      "health": 45,
+      "speed": 1.1,
+      "damage": 30,
+      "height": 1.85,
+      "score": 25,
+      "blastRadius": 3.5,
+      "blastZombieDamage": 140,
+      "fuse": 0.8
+    },
     "brute": {
       "model": "/uploads/mwx489jl9m70-Pumpkinhulk_L_Shaw.fbx",
       "modelYaw": 0,
       "modelScale": 1,
       "inPlace": true,
       "autoMoves": true,
-      "tint": "#ff0000",
+      "tint": "#ff00ea",
       "tintStrength": 0.18,
-      "glowColor": "#ff4000",
+      "glowColor": "#ffa200",
       "glow": 0.05,
       "pulseSpeed": 1.3,
       "pulseAmount": 0.9,
       "eyeColor": "#1eff00",
       "eyeGlow": 1.6,
-      "haloColor": "#ff2929",
-      "halo": 0.15,
-      "haloSize": 0.5,
+      "haloColor": "#ff29ed",
+      "halo": 0.25,
+      "haloSize": 0.7,
       "anims": {
         "idle": {
           "file": "",
@@ -204,13 +289,19 @@
         "death": {
           "file": "ewizm52l",
           "clip": "",
-          "speed": 1.2
+          "speed": 1.5
         },
         "jump": {
           "file": "7w4k226w",
           "clip": "",
           "speed": 1
         }
+      },
+      "sounds": {
+        "groan": "",
+        "attack": "",
+        "hit": "",
+        "die": ""
       },
       "label": "Brute",
       "health": 240,
@@ -221,7 +312,13 @@
     }
   },
   "weapons": {
-    "start": "pocket",
+    "start": "revolver",
+    "hand": {
+      "style": "glove",
+      "skin": "#d9a88c",
+      "glove": "#4a4038",
+      "sleeve": "#0aae0d"
+    },
     "list": {
       "revolver": {
         "name": "Night Warden .38",
@@ -230,7 +327,8 @@
         "fireDelay": 0.42,
         "mag": 6,
         "reload": 1.6,
-        "image": ""
+        "image": "",
+        "sound": ""
       },
       "service": {
         "name": "Patrol 9mm",
@@ -239,7 +337,8 @@
         "fireDelay": 0.24,
         "mag": 12,
         "reload": 1.35,
-        "image": ""
+        "image": "",
+        "sound": ""
       },
       "cannon": {
         "name": "Hand Cannon .50",
@@ -248,7 +347,8 @@
         "fireDelay": 0.7,
         "mag": 7,
         "reload": 2,
-        "image": ""
+        "image": "",
+        "sound": ""
       },
       "hornet": {
         "name": "Hornet Auto",
@@ -257,7 +357,8 @@
         "fireDelay": 0.11,
         "mag": 18,
         "reload": 1.55,
-        "image": ""
+        "image": "",
+        "sound": ""
       },
       "pocket": {
         "name": "Pocket .45",
@@ -266,7 +367,8 @@
         "fireDelay": 0.32,
         "mag": 8,
         "reload": 1,
-        "image": ""
+        "image": "",
+        "sound": ""
       }
     }
   },
@@ -292,11 +394,14 @@
     "zombieLights": 4,
     "zombieLightStrength": 2.55,
     "windowGlowColor": "#ff1a1a",
-    "leapGlow": 1.4,
+    "leapGlow": 0.6,
     "windowColor": "#5b4d39",
     "windowsLitPct": 10,
     "signsFlicker": true,
-    "muzzleFlash": true
+    "muzzleFlash": true,
+    "reflections": 1,
+    "wetRoad": 0.35,
+    "gunFill": 0.7
   },
   "sound": {
     "master": 0.8,
@@ -320,7 +425,9 @@
       "waveStart": "/uploads/mwx8i233p103-wave_start.mp3",
       "waveClear": "/uploads/mwx8islm8o74-wave_end.mp3",
       "music": "",
-      "ambience": ""
+      "ambience": "",
+      "zombieAttack": "",
+      "explode": ""
     }
   },
   "world": {
@@ -334,7 +441,9 @@
   "performance": {
     "maxPixelRatio": 1.75,
     "antialias": false,
-    "autoQuality": true
+    "autoQuality": true,
+    "reflections": true,
+    "smoothGun": true
   },
   "animations": [
     {
@@ -453,6 +562,30 @@
       "id": "4kikn36w",
       "name": "Standing Death Left 01",
       "url": "/uploads/mwx60nb29z90-Standing_Death_Left_01.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "v0oq37mw",
+      "name": "Walking",
+      "url": "/uploads/mwxni9ji11z1-Walking.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "fcm53emz",
+      "name": "Drunk Walk",
+      "url": "/uploads/mwxnl8072k12-Drunk_Walk.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "jebs51qo",
+      "name": "Crouch",
+      "url": "/uploads/mwxnssf40ufd-Crouch.fbx",
       "clips": [
         "mixamo.com"
       ]
