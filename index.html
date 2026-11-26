@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#04060c" />
+    <title>Deady City</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%277%27 fill=%27%2304060c%27/%3E%3Ccircle cx=%2716%27 cy=%2714%27 r=%278%27 fill=%27%23e01530%27/%3E%3Ccircle cx=%2713%27 cy=%2713%27 r=%271.8%27 fill=%27%2304060c%27/%3E%3Ccircle cx=%2719%27 cy=%2713%27 r=%271.8%27 fill=%27%2304060c%27/%3E%3Crect x=%2712%27 y=%2720%27 width=%278%27 height=%275%27 rx=%271%27 fill=%27%23e01530%27/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./src/game/game.css" />
+  </head>
+  <body>
+    <!-- rough, hand-drawn edge for every icon -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="rough" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="3" result="n" /><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6" /></filter>
+    </svg>
+    <div id="app">
+      <canvas id="c"></canvas>
+      <img id="gunImg" alt="" draggable="false" />
+      <div id="lowHp"></div>
+      <div id="hurt"></div>
+      <div id="tint"></div>
+      <div id="markers"></div>
+
+      <!-- loading -->
+      <div id="loading" class="screen">
+        <div class="load-box">
+          <div class="load-title">LOADING</div>
+          <div class="load-bar"><i id="loadFill"></i></div>
+        </div>
+      </div>
+
+      <!-- home -->
+      <div id="home" class="screen hidden">
+        <button class="sbtn corner tl" data-act="info" aria-label="How to play"></button>
+        <button class="sbtn corner tr sound-btn" data-act="sound" aria-label="Sound on/off"></button>
+        <div class="home-mid">
+          <h1 class="title"><span id="t1">DEADY</span> <span id="t2">CITY</span></h1>
+          <p class="tagline" id="tagline"></p>
+          <button id="playBtn" class="play" aria-label="Play"></button>
+          <p class="best" id="bestLbl"></p>
+        </div>
+      </div>
+
+      <!-- countdown -->
+      <div id="countdown" class="screen hidden"><div id="cdText"></div></div>
+
+      <!-- in-game HUD -->
+      <div id="hud" class="hidden">
+        <div class="hud-tl">
+          <div class="hbar" id="hbar"><i id="hfill"></i><i id="hghost"></i><b id="htext">100</b></div>
+        </div>
+        <div class="hud-tc">
+          <div class="wave-pill"><span id="waveLbl">WAVE 1</span><span id="leftLbl"></span></div>
+          <button id="coinBtn" class="coin-btn hidden" aria-label="Your power-ups"><span class="mini-coin"></span><b id="coinCount">0</b></button>
+        </div>
+        <div class="hud-tr">
+          <button class="sbtn" data-act="pause" data-icon="pause" aria-label="Pause"></button>
+        </div>
+        <div class="hud-bl">
+          <div id="joy" class="joy" aria-label="Move: drag up, down, left or right"><i id="joyKnob"></i></div>
+          <span class="hint-tag" id="hintMove">DRAG TO MOVE</span>
+        </div>
+        <div class="hud-bc">
+          <button id="kitBtn" class="sbtn kit-btn hidden" data-icon="kit" aria-label="Use health kit"></button>
+        </div>
+        <div class="hud-br">
+          <button id="reloadBtn" class="sbtn reload-btn" data-icon="reload" aria-label="Reload"></button>
+          <span class="hint-tag" id="hintReload">RELOAD</span>
+          <div id="ammo" class="ammo"></div>
+        </div>
+        <div id="banner" class="banner"></div>
+        <div id="breakBox" class="break-box hidden">
+          <div id="breakText"></div>
+          <div class="break-bar"><i id="breakFill"></i></div>
+          <div id="breakSub"></div>
+        </div>
+        <div id="hintShoot" class="hint-shoot hidden">TAP A ZOMBIE TO SHOOT</div>
+      </div>
+
+      <!-- info -->
+      <div id="info" class="modal hidden">
+        <div class="panel">
+          <button class="sbtn x" data-act="closeInfo" data-icon="close" aria-label="Close"></button>
+          <h2>HOW TO SURVIVE</h2>
+          <ul class="how">
+            <li><span data-icon="up"></span><div><b>Drag the joystick</b> (bottom left) to walk forward, step back or move left and right.</div></li>
+            <li><span class="tap-dot"></span><div><b>Tap a zombie</b> to shoot it. Headshots hit twice as hard.</div></li>
+            <li><span data-icon="reload"></span><div><b>Reload</b> with the button above your bullets (right). An empty gun reloads by itself.</div></li>
+            <li><span data-icon="kit"></span><div><b>Health kit</b>: you can carry one. Tap it (bottom centre) whenever you want to heal.</div></li>
+            <li><span class="mini-coin"></span><div>Every <b id="infoEvery">2</b> waves, pick a <b>reward coin</b>: a health kit or a power-up that lasts the whole run.</div></li>
+            <li><span data-icon="heartplus"></span><div>Badly hurt after a wave with no kit? <b>Stand still</b> and you catch your breath.</div></li>
+          </ul>
+          <p class="keys">Keyboard: W A S D or arrows to move · R reload · H heal · P pause</p>
+        </div>
+      </div>
+
+      <!-- pause -->
+      <div id="pause" class="modal hidden">
+        <div class="panel small">
+          <h2>PAUSED</h2>
+          <button class="wide primary" data-act="resume"><span data-icon="play"></span>RESUME</button>
+          <button class="wide" data-act="restart"><span data-icon="restart"></span>RESTART</button>
+          <div class="pause-icons">
+            <button class="sbtn sound-btn" data-act="sound" aria-label="Sound on/off"></button>
+            <button class="sbtn" data-act="info" aria-label="How to play"></button>
+            <button class="sbtn" data-act="home" data-icon="home" aria-label="Home"></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- reward choice -->
+      <div id="reward" class="modal hidden">
+        <div class="panel reward-panel">
+          <h2 id="rewardTitle">CHOOSE YOUR REWARD</h2>
+          <div class="choices" id="choices"></div>
+        </div>
+      </div>
+
+      <!-- power-up in effect -->
+      <div id="effect" class="effect hidden">
+        <div class="effect-coin" id="effectCoin"></div>
+        <div class="effect-head">POWER-UP IN EFFECT</div>
+        <div class="effect-name" id="effectName"></div>
+        <div class="effect-desc" id="effectDesc"></div>
+      </div>
+
+      <!-- collected power-ups -->
+      <div id="perks" class="modal hidden">
+        <div class="panel">
+          <button class="sbtn x" data-act="closePerks" data-icon="close" aria-label="Close"></button>
+          <h2>YOUR POWER-UPS</h2>
+          <div id="perkList" class="perk-list"></div>
+          <div id="gunStats" class="gun-stats"></div>
+        </div>
+      </div>
+
+      <!-- game over -->
+      <div id="over" class="modal hidden">
+        <div class="panel small">
+          <h2 class="dead-title">THE CITY TOOK YOU</h2>
+          <div class="stats" id="overStats"></div>
+          <button class="wide primary" data-act="restart"><span data-icon="restart"></span>HUNT AGAIN</button>
+          <button class="wide" data-act="home"><span data-icon="home"></span>HOME</button>
+        </div>
+      </div>
+
+      <div id="rotate" class="rotate hidden">Turn your phone sideways for the best view</div>
+    </div>
+    <script type="module" src="./src/game/main.js"></script>
+  </body>
+</html>
