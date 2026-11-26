@@ -6,8 +6,9 @@ export const ZOMBIE_TYPES = ['walker', 'runner', 'brute'];
 export const ANIM_STATES = ['idle', 'walk', 'run', 'hit', 'attack', 'death', 'jump'];
 export const SOUND_KEYS = [
   'shot', 'empty', 'reload', 'groan', 'zombieHit', 'zombieDie', 'hurt', 'heal',
-  'coin', 'glass', 'waveStart', 'waveClear', 'music', 'ambience',
+  'coin', 'glass', 'waveStart', 'waveClear', 'music', 'ambience', 'zombieAttack',
 ];
+export const ZOMBIE_SOUNDS = ['groan', 'attack', 'hit', 'die']; // per zombie type, uploaded files
 
 const anims = () => Object.fromEntries(ANIM_STATES.map((s) => [s, { file: '', clip: '', speed: 1 }]));
 
@@ -29,6 +30,7 @@ const zombie = (o) => ({
   halo: 0.6, // 0 = off
   haloSize: 1,
   anims: anims(),
+  sounds: { groan: '', attack: '', hit: '', die: '' }, // own sound files (empty = built-in voice for this type)
   ...o,
 });
 
@@ -49,6 +51,7 @@ export const DEFAULTS = {
     recoverSeconds: 6,
     rewardEvery: 2, // reward choice after every N cleared waves
     headshotMul: 2,
+    autoReload: true, // an empty gun reloads by itself (off = the player must tap Reload)
   },
   platform: {
     // FINAL runs (link with id=email|name|team) one player gets on one device.
@@ -80,11 +83,11 @@ export const DEFAULTS = {
     start: 'revolver',
     hand: { style: 'glove', skin: '#d9a88c', glove: '#4a4038', sleeve: '#3b4135' }, // 3D hand: 'glove' | 'skin'
     list: {
-      revolver: { name: 'Night Warden .38', shape: 'revolver', damage: 34, fireDelay: 0.42, mag: 6, reload: 1.6, image: '' },
-      service: { name: 'Patrol 9mm', shape: 'pistol', damage: 22, fireDelay: 0.24, mag: 12, reload: 1.35, image: '' },
-      cannon: { name: 'Hand Cannon .50', shape: 'cannon', damage: 58, fireDelay: 0.7, mag: 7, reload: 2.0, image: '' },
-      hornet: { name: 'Hornet Auto', shape: 'auto', damage: 14, fireDelay: 0.11, mag: 18, reload: 1.55, image: '' },
-      pocket: { name: 'Pocket .45', shape: 'compact', damage: 28, fireDelay: 0.32, mag: 8, reload: 1.0, image: '' },
+      revolver: { name: 'Night Warden .38', shape: 'revolver', damage: 34, fireDelay: 0.42, mag: 6, reload: 1.6, image: '', sound: '' },
+      service: { name: 'Patrol 9mm', shape: 'pistol', damage: 22, fireDelay: 0.24, mag: 12, reload: 1.35, image: '', sound: '' },
+      cannon: { name: 'Hand Cannon .50', shape: 'cannon', damage: 58, fireDelay: 0.7, mag: 7, reload: 2.0, image: '', sound: '' },
+      hornet: { name: 'Hornet Auto', shape: 'auto', damage: 14, fireDelay: 0.11, mag: 18, reload: 1.55, image: '', sound: '' },
+      pocket: { name: 'Pocket .45', shape: 'compact', damage: 28, fireDelay: 0.32, mag: 8, reload: 1.0, image: '', sound: '' },
     },
   },
   lighting: {

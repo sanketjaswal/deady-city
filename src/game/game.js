@@ -158,6 +158,7 @@ export class Game {
     $('tagline').textContent = G.tagline;
     document.title = `${G.title1} ${G.title2}`.trim().toLowerCase().replace(/w/g, (m) => m.toUpperCase()) || 'Dead City';
     $('infoEvery').textContent = this.cfg.player.rewardEvery;
+    $('infoReload').textContent = this.cfg.player.autoReload ? ' An empty gun reloads by itself.' : ' An empty gun does not reload by itself: tap Reload!';
     document.querySelectorAll('[data-act="info"]').forEach((b) => (b.innerHTML = ICON.info));
 
     document.addEventListener('click', (e) => {
@@ -887,7 +888,8 @@ export class Game {
     if (this.reloading > 0) return;
     if (this.ammo <= 0) {
       this.sound.play('empty');
-      this.reload();
+      if (this.cfg.player.autoReload) this.reload();
+      else this.show('hintReload', true);
       return;
     }
     if (this.cooldown > 0) return;
@@ -896,7 +898,7 @@ export class Game {
     this.cooldown = s.fireDelay;
     this.view.fire();
     if (this.cfg.lighting.muzzleFlash) this.muzzleT = 0.06;
-    this.sound.play('shot', { pitch: this.weapon.shape === 'cannon' ? 0.75 : this.weapon.shape === 'auto' ? 1.25 : 1 });
+    this.sound.play('shot', { alt: [`gun:${this.weaponId}`], shape: this.weapon.shape });
     const hits = this.zombies.raycast(this.raycaster);
     const targets = hits.slice(0, 1 + (this.perks.pierce ? 1 : 0));
     let marker = 'miss';
@@ -917,7 +919,8 @@ export class Game {
     }
     this.marker(e.clientX - r.left, e.clientY - r.top, marker, marker.includes('head') ? 'HEADSHOT' : '');
     if (this.ammo === 0) {
-      this.after(0.25, () => this.reload());
+      if (this.cfg.player.autoReload) this.after(0.25, () => this.reload());
+      else this.show('hintReload', true);
     } else if (this.ammo <= 1 && this.tutorial) {
       this.show('hintReload', true);
     }

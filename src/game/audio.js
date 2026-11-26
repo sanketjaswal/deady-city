@@ -1,5 +1,20 @@
 // WebAudio sound: every effect is synthesised (no downloads); any key can be
 // replaced by an uploaded file from the admin panel (config.sound.files).
+// built-in gunshot per pistol shape
+const SHOTS = {
+  revolver: { body: 0.26, bodyVol: 0.95, bodyFreq: 2300, crack: 0.05, crackVol: 0.6, crackFreq: 3800, thump: 140, thumpDur: 0.2, thumpVol: 0.9, tail: 0.35 },
+  pistol: { body: 0.14, bodyVol: 0.75, bodyFreq: 3400, crack: 0.04, crackVol: 0.75, crackFreq: 5000, thump: 190, thumpDur: 0.12, thumpVol: 0.6, tail: 0.2 },
+  cannon: { body: 0.42, bodyVol: 1, bodyFreq: 1500, crack: 0.07, crackVol: 0.55, crackFreq: 3000, thump: 95, thumpDur: 0.38, thumpVol: 1, tail: 0.6 },
+  auto: { body: 0.08, bodyVol: 0.6, bodyFreq: 4200, crack: 0.03, crackVol: 0.6, crackFreq: 6000, thump: 230, thumpDur: 0.07, thumpVol: 0.45 },
+  compact: { body: 0.12, bodyVol: 0.8, bodyFreq: 2900, crack: 0.035, crackVol: 0.7, crackFreq: 4500, thump: 170, thumpDur: 0.1, thumpVol: 0.7, ring: 2400 },
+};
+// built-in voice per zombie type
+const VOICES = {
+  walker: { pitch: 1, vol: 1, dur: 0.9, wobble: 5, formant: 500, rasp: 0 },
+  runner: { pitch: 1.45, vol: 0.9, dur: 0.55, wobble: 11, formant: 750, rasp: 0.25 },
+  brute: { pitch: 0.55, vol: 1.25, dur: 1.3, wobble: 3, formant: 320, rasp: 0.1 },
+};
+
 export class Sound {
   constructor() {
     this.ctx = null;
@@ -8,7 +23,7 @@ export class Sound {
     this.cfg = null;
     this.musicNode = null;
     this.ambNode = null;
-    this.lastGroan = 0;
+    this.lastGroan = -Infinity;
   }
 
   // must be called from a user gesture (Play button)
@@ -33,8 +48,11 @@ export class Sound {
     const wake = () => c.state !== 'running' && c.resume().catch(() => {});
     for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { passive: true });
     document.addEventListener('visibilitychange', () => !document.hidden && wake());
-    // uploaded overrides
-    for (const [k, url] of Object.entries(this.cfg.files || {})) {
+    // uploaded overrides: general files, one shot per pistol, and per zombie type
+    const files = { ...(this.cfg.files || {}) };
+    for (const [id, w] of Object.entries(cfg.weapons?.list || {})) if (w.sound) files[`gun:${id}`] = w.sound;
+    for (const [t, z] of Object.entries(cfg.zombies || {})) for (const [slot, url] of Object.entries(z.sounds || {})) if (url) files[`z:${t}:${slot}`] = url;
+    for (const [k, url] of Object.entries(files)) {
       if (!url) continue;
       fetch(resolve(url))
         .then((r) => r.arrayBuffer())
@@ -112,19 +130,24 @@ export class Sound {
     s.start();
   }
 
+  // o.alt: more specific uploaded files to try first (e.g. 'gun:revolver', 'z:brute:die')
   play(key, o = {}) {
     if (!this.ctx || !this.enabled) return;
-    if (this.buffers[key]) return this.buf(key, o.vol ?? 1, o.rate ?? 1, o.pan ?? 0);
+    for (const k of [...(o.alt || []), key]) if (this.buffers[k]) return this.buf(k, o.vol ?? 1, o.rate ?? 1, o.pan ?? 0);
     const f = this[`_${key}`];
     if (f) f.call(this, o);
   }
 
   // ---- synthesised sounds
-  _shot({ pitch = 1 } = {}) {
+  // every pistol shape has its own built-in shot
+  _shot({ shape = 'revolver' } = {}) {
     const t = this.t();
-    this.hiss(0.22, 0.9, 'lowpass', 2600 * pitch, 0.7, this.sfx, t);
-    this.hiss(0.05, 0.6, 'highpass', 4000, 0.5, this.sfx, t);
-    this.osc('sine', 150 * pitch, 40, 0.18, 0.9, this.sfx, t);
+    const P = SHOTS[shape] || SHOTS.revolver;
+    this.hiss(P.body, P.bodyVol, 'lowpass', P.bodyFreq, 0.7, this.sfx, t);
+    this.hiss(P.crack, P.crackVol, 'highpass', P.crackFreq, 0.5, this.sfx, t);
+    this.osc('sine', P.thump, 38, P.thumpDur, P.thumpVol, this.sfx, t);
+    if (P.ring) this.osc('triangle', P.ring, P.ring * 0.92, 0.12, 0.06, this.sfx, t + 0.01);
+    if (P.tail) this.hiss(P.tail, 0.18, 'lowpass', 700, 0.6, this.sfx, t + 0.06, 0.02); // echo down the street
   }
   _empty() {
     this.osc('square', 2200, 1800, 0.025, 0.15);
@@ -136,22 +159,26 @@ export class Sound {
     this.hiss(0.08, 0.25, 'bandpass', 2800, 3, this.sfx, t + dur * 0.55);
     this.osc('square', 1700, 900, 0.04, 0.2, this.sfx, t + dur - 0.12);
   }
-  _groan({ vol = 0.4, pan = 0, pitch = 1 } = {}) {
+  _groan({ vol = 0.4, pan = 0, pitch, type = 'walker', dur: d0 } = {}) {
     const now = this.t();
     if (now - this.lastGroan < 0.35) return;
     this.lastGroan = now;
-    const c = this.ctx, t = now, dur = 0.9 + Math.random() * 0.8;
+    const V = VOICES[type] || VOICES.walker;
+    pitch = pitch ?? V.pitch;
+    vol *= V.vol;
+    const c = this.ctx, t = now, dur = d0 ?? V.dur + Math.random() * V.dur * 0.8;
     const o = c.createOscillator(), lfo = c.createOscillator(), lg = c.createGain(), f = c.createBiquadFilter(), g = c.createGain();
     o.type = 'sawtooth';
     const base = (70 + Math.random() * 40) * pitch;
     o.frequency.setValueAtTime(base * 1.2, t);
     o.frequency.exponentialRampToValueAtTime(base * 0.8, t + dur);
-    lfo.frequency.value = 5 + Math.random() * 4;
-    lg.gain.value = 8;
+    lfo.frequency.value = V.wobble + Math.random() * 4;
+    lg.gain.value = 8 * pitch;
     lfo.connect(lg).connect(o.frequency);
     f.type = 'bandpass';
-    f.frequency.value = 500 + Math.random() * 300;
+    f.frequency.value = (V.formant + Math.random() * 300) * Math.sqrt(pitch);
     f.Q.value = 2;
+    if (V.rasp) this.hiss(dur * 0.8, vol * V.rasp, 'bandpass', 1800 * pitch, 1.5, this.sfx, t, 0.08);
     g.gain.setValueAtTime(0.0001, t);
     g.gain.exponentialRampToValueAtTime(vol, t + 0.15);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
@@ -167,14 +194,26 @@ export class Sound {
     o.stop(t + dur + 0.1);
     lfo.stop(t + dur + 0.1);
   }
-  _zombieHit() {
-    const t = this.t();
-    this.hiss(0.12, 0.5, 'bandpass', 700, 2, this.sfx, t);
-    this.osc('sine', 120, 60, 0.1, 0.4, this.sfx, t);
+  _zombieHit({ type = 'walker' } = {}) {
+    const t = this.t(), V = VOICES[type] || VOICES.walker;
+    this.hiss(0.12, 0.5, 'bandpass', 700 * V.pitch, 2, this.sfx, t);
+    this.osc('sine', 120 * V.pitch, 60 * V.pitch, 0.1 + Math.max(0, 1 - V.pitch) * 0.15, 0.45, this.sfx, t);
+    if (type === 'runner') this.osc('sawtooth', 620, 420, 0.12, 0.08, this.sfx, t + 0.02); // yelp
   }
-  _zombieDie({ pan = 0 } = {}) {
-    this._groan({ vol: 0.5, pan, pitch: 0.7 });
+  _zombieDie({ pan = 0, type = 'walker' } = {}) {
+    const V = VOICES[type] || VOICES.walker;
+    this.lastGroan = -Infinity;
+    this._groan({ vol: 0.55, pan, type, pitch: V.pitch * 0.7, dur: V.dur * 1.3 });
     this.hiss(0.3, 0.3, 'lowpass', 400, 1, this.sfx, this.t() + 0.2);
+    if (type === 'brute') this.osc('sine', 70, 30, 0.4, 0.9, this.sfx, this.t() + 0.55); // body hits the ground
+  }
+  // lunge at the player
+  _zombieAttack({ pan = 0, type = 'walker' } = {}) {
+    const V = VOICES[type] || VOICES.walker;
+    this.lastGroan = -Infinity;
+    this._groan({ vol: 0.75, pan, type, pitch: V.pitch * 1.25, dur: V.dur * 0.55 });
+    this.hiss(0.18, 0.35 * V.vol, 'bandpass', 1200 * V.pitch, 1.2, this.sfx, this.t(), 0.02);
+    if (type === 'brute') this.osc('sine', 90, 45, 0.25, 0.8, this.sfx, this.t() + 0.12);
   }
   _hurt() {
     const t = this.t();

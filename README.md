@@ -64,7 +64,8 @@ Frontend build: `VITE_API_URL` points a statically hosted build at another API. 
 - **Animation library**: upload animation-only files (e.g. Mixamo "without skin"). Mixamo bone names are matched automatically, and forward root motion is removed ("Keep in place").
 - **Waves & difficulty**, **Player & rewards**, **Pistols** (stats, 3D shape, optional PNG cut-out of a hand + gun).
 - **Lighting**: fog, moon, flashlight, street lamps (% off / flickering), window lights, signs.
-- **Sound**: volumes; every sound is generated in the browser, and any of them can be replaced with an uploaded file.
+- **Sound**: volumes; every sound is generated in the browser, and any of them can be replaced with an uploaded file. Each pistol has its own built-in shot by shape and its own upload slot (weapons.list.<id>.sound). Walker, runner and brute each have their own voice (groan, attack, bullet hit, dies) with upload slots (zombies.<type>.sounds). Order: own file, then the general file, then built-in.
+- **Player & rewards → Automatic reload** (player.autoReload): off = an empty gun only clicks and the player must tap Reload.
 - **World & performance**: road curves, grass, leaves, props, view distance, max pixel ratio, auto quality.
 
 With no models uploaded, the game uses its built-in zombies (one skinned mesh each, with their own animations), so it works with no assets at all.

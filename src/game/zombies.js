@@ -189,12 +189,13 @@ export class Zombies {
             z.t = 0;
             z.atkDur = z.inst.play('attack', { fade: 0.1 }) || 0.6;
             z.hitAt = Math.min(0.42, z.atkDur * 0.6);
+            g.sound.play('zombieAttack', { alt: [`z:${z.type}:attack`], type: z.type, pan: Math.max(-1, Math.min(1, (z.x - pX) / 4)) });
           }
           this.place(z, true);
           z.groanT -= dt;
           if (z.groanT <= 0) {
             z.groanT = 3 + Math.random() * 6;
-            if (ds < 30) g.sound.play('groan', { vol: 0.5 * (1 - ds / 32), pan: z.x / 6, pitch: z.type === 'brute' ? 0.65 : z.type === 'runner' ? 1.3 : 1 });
+            if (ds < 30) g.sound.play('groan', { alt: [`z:${z.type}:groan`], type: z.type, vol: 0.5 * (1 - ds / 32), pan: z.x / 6 });
           }
           break;
         }
@@ -346,11 +347,11 @@ export class Zombies {
       z.bar.visible = false;
       z.inst.play('death', { fade: 0.08 });
       this.hitboxes = this.hitboxes.filter((h) => h.userData.zombie !== z);
-      g.sound.play('zombieDie', { pan: z.x / 6 });
+      g.sound.play('zombieDie', { alt: [`z:${z.type}:die`], type: z.type, pan: z.x / 6 });
       this.resolve(z, 'killed');
       return true;
     }
-    g.sound.play('zombieHit');
+    g.sound.play('zombieHit', { alt: [`z:${z.type}:hit`], type: z.type, pan: z.x / 6 });
     if (z.state === 'walk') {
       const stag = (z.type === 'brute' ? 0.12 : 0.3) + g.perks.stagger;
       z.staggerT = stag;
