@@ -326,6 +326,7 @@ export class World {
     const grassN = Math.round(70 * this.cfg.world.grassDensity);
     if (grassN > 0) {
       const im = new THREE.InstancedMesh(this.geo.tuft, this.mats.grass, grassN);
+      im.layers.set(2); // not in reflections (probe.js)
       for (let k = 0; k < grassN; k++) {
         const s = r.range(s0, s1), side = r.chance(0.5) ? 1 : -1, t = r();
         const x = t < 0.35 ? side * (ROAD_HALF - r.range(0, 0.25)) : t < 0.7 ? side * (WALK_HALF - r.range(0, 0.4)) : t < 0.85 ? side * (ROAD_HALF + 1.4 + r.range(-0.4, 0.4)) : r.range(-ROAD_HALF + 0.3, ROAD_HALF - 0.3);
@@ -353,6 +354,7 @@ export class World {
       const leafN = Math.round(120 * this.cfg.world.leafDensity);
       if (leafN > 0) {
         const im = new THREE.InstancedMesh(this.geo.leaf, this.mats.leaf, leafN);
+        im.layers.set(2);
         for (let k = 0; k < leafN; k++) {
           const s = r.range(s0, s1), side = r.chance(0.5) ? 1 : -1;
           const x = r.chance(0.6) ? side * (ROAD_HALF - Math.abs(r.range(-1.2, 1.2))) : r.range(-WALK_HALF, WALK_HALF);

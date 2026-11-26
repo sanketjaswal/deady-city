@@ -78,6 +78,7 @@ export const DEFAULTS = {
   },
   weapons: {
     start: 'revolver',
+    hand: { style: 'glove', skin: '#d9a88c', glove: '#4a4038', sleeve: '#3b4135' }, // 3D hand: 'glove' | 'skin'
     list: {
       revolver: { name: 'Night Warden .38', shape: 'revolver', damage: 34, fireDelay: 0.42, mag: 6, reload: 1.6, image: '' },
       service: { name: 'Patrol 9mm', shape: 'pistol', damage: 22, fireDelay: 0.24, mag: 12, reload: 1.35, image: '' },
@@ -113,6 +114,9 @@ export const DEFAULTS = {
     windowsLitPct: 12,
     signsFlicker: true,
     muzzleFlash: true,
+    reflections: 1, // street reflected on the gun, hand and zombies (0 = off)
+    wetRoad: 0.35, // wet sheen on the road
+    gunFill: 0.7, // soft light that keeps the gun + hand readable in the dark
   },
   sound: {
     master: 0.8,
@@ -136,6 +140,8 @@ export const DEFAULTS = {
     maxPixelRatio: 1.5,
     antialias: false,
     autoQuality: true,
+    reflections: true, // live reflections (off = captured once per street)
+    smoothGun: true, // anti-aliased gun + hand (its own small MSAA pass)
   },
   animations: [], // library: [{ id, name, url, clips: [names] }]
 };

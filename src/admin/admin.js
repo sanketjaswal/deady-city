@@ -409,6 +409,11 @@ const RENDER = {
       else if (path === 'weapons.start') show(v);
     });
     cards.push(card('Starting pistol', 'Other pistols show up as the "New Sidearm" power-up.', field('weapons.start', 'Start with', 'select', { options: ids.map((id) => [id, draft.weapons.list[id].name]) })));
+    cards.push(card('Hand', 'The 3D hand holding every pistol. It is lit by the street around you.',
+      field('weapons.hand.style', 'Hand', 'select', { options: [['glove', 'Tactical glove'], ['skin', 'Bare hand']] }),
+      field('weapons.hand.glove', 'Glove colour', 'color'),
+      field('weapons.hand.skin', 'Skin colour', 'color'),
+      field('weapons.hand.sleeve', 'Sleeve colour', 'color')));
     cards.push(...ids.map((id) => {
         const P = `weapons.list.${id}`;
         showBtns[id] = h('button', { class: 'btn small show-btn', onclick: () => show(id) }, '👁 Show');
@@ -447,6 +452,10 @@ const RENDER = {
         field(`${L}.flashlightAngle`, 'Beam width (°)', 'range', { min: 10, max: 70 }),
         field(`${L}.flashlightRange`, 'Range (m)', 'range', { min: 5, max: 80 }),
         field(`${L}.muzzleFlash`, 'Muzzle flash light', 'toggle')),
+      card('Reflections & bounce light', 'A small picture of the street around you is taken several times a second. Lamps, red windows, muzzle flashes and zombie glows show up on the gun metal, the hand and the zombies, and the road gets a wet sheen. The gun and hand are also lit by the real lights near you.',
+        field(`${L}.reflections`, 'Reflection strength', 'range', { min: 0, max: 2.5, step: 0.05, help: '0 = off.' }),
+        field(`${L}.wetRoad`, 'Wet road', 'range', { min: 0, max: 1.5, step: 0.05 }),
+        field(`${L}.gunFill`, 'Gun & hand fill light', 'range', { min: 0, max: 2.5, step: 0.05, help: 'Keeps the gun readable on dark streets. The rest of its light comes from the street.' })),
       card('Street lamps & signs', '',
         field(`${L}.streetLightColor`, 'Lamp colour', 'color'),
         field(`${L}.streetLightIntensity`, 'Lamp strength', 'range', { min: 0, max: 3, step: 0.05 }),
@@ -495,7 +504,9 @@ const RENDER = {
       card('Performance', 'Defaults are tuned for phones.',
         field('performance.maxPixelRatio', 'Max sharpness', 'range', { min: 0.5, max: 3, step: 0.25, help: '1.5 is sharp on phones and still fast.' }),
         field('performance.antialias', 'Smooth edges (MSAA)', 'toggle', { help: 'Nicer edges, slower on weak phones.' }),
-        field('performance.autoQuality', 'Auto lower quality', 'toggle', { help: 'Lowers sharpness by itself if the game runs slowly.' })),
+        field('performance.reflections', 'Live reflections', 'toggle', { help: 'Off = the street is captured once and the reflections do not move. Saves one small render pass.' }),
+        field('performance.smoothGun', 'Smooth gun edges', 'toggle', { help: 'Anti-aliases only the gun and hand. Not needed when MSAA is on.' }),
+        field('performance.autoQuality', 'Auto lower quality', 'toggle', { help: 'If the game runs slowly it first freezes the reflections, then turns off smooth gun edges, then lowers sharpness.' })),
     ], 'The counter under the preview shows frames per second and draw calls on this computer. A phone is usually 2 to 4 times slower. Performance settings restart the preview.').el;
   },
 

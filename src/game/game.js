@@ -4,6 +4,7 @@ import { World } from './world.js';
 import { Zombies } from './zombies.js';
 import { Effects } from './effects.js';
 import { ViewModel } from './viewmodel.js';
+import { EnvProbe, NO_PROBE_LAYER } from './probe.js';
 import { Sound } from './audio.js';
 import { ICON } from './icons.js';
 import { POWERUPS, newPerks, pickPowerup } from './powerups.js';
@@ -50,6 +51,7 @@ export class Game {
     this.scene.fog = new THREE.FogExp2(L.fogColor, L.fogDensity);
     this.scene.background = new THREE.Color(L.fogColor);
     this.camera = new THREE.PerspectiveCamera(68, 1, 0.08, 240);
+    this.camera.layers.enable(NO_PROBE_LAYER); // grass + leaves: seen, but not reflected
     this.scene.add(this.camera);
     this.hemi = new THREE.HemisphereLight(L.ambientColor, 0x0a0a10, L.ambient);
     this.moon = new THREE.DirectionalLight(L.moonColor, L.moon);
@@ -73,6 +75,15 @@ export class Game {
     await this.zombies.load(C, this.apiBase);
     progress(0.75);
     this.view = new ViewModel();
+    // reflections + bounce light from the street (probe.js) on the gun, hand, zombies and road
+    this.probe = new EnvProbe(this.renderer, this.scene);
+    this.probe.live = C.performance.reflections !== false;
+    this.view.setEnv(this.probe);
+    for (const t of Object.values(this.zombies.templates)) for (const m of t.mats) this.probe.bind(m);
+    this.probe.bind(this.world.mats.road, 'road');
+    this.probe.stale = true;
+    this.view.setSmooth(this.renderer, !C.performance.antialias && C.performance.smoothGun !== false);
+    this.applyLighting();
     this.raycaster = new THREE.Raycaster();
     this.raycaster.layers.set(1);
     this.sound = new Sound();
@@ -91,6 +102,7 @@ export class Game {
   }
 
   newCity() {
+    if (this.probe) this.probe.stale = true;
     this.seed = (Math.random() * 1e9) | 0;
     this.road = new Road(this.seed, this.cfg.world.roadCurve);
     if (!this.world) this.world = new World(this.scene, this.road, this.cfg, this.seed);
@@ -115,6 +127,8 @@ export class Game {
     this.flashlight.angle = (L.flashlightAngle * Math.PI) / 180;
     this.flashlight.distance = L.flashlightRange;
     this.flashOn = !!L.flashlight;
+    if (this.probe) this.probe.setStrength(L.reflections ?? 1, L.wetRoad ?? 0.35);
+    if (this.view) this.view.fill = L.gunFill ?? 0.7;
   }
 
   makeDrop() {
@@ -839,6 +853,7 @@ export class Game {
     this.weaponId = list[id] ? id : Object.keys(list)[0];
     this.weapon = list[this.weaponId];
     this.view.setWeapon({ ...this.weapon, imageUrl: this.weapon.image ? resolveUrl(this.weapon.image, this.apiBase) : '' });
+    this.view.setHand(this.cfg.weapons.hand);
   }
 
   stats(w = this.weapon) {
@@ -1227,12 +1242,19 @@ export class Game {
   render() {
     const r = this.renderer;
     if (this.previewFocus) r.info.reset();
+    // reflection probe: a full capture for a new street, then one face every other frame
+    if (this.probe) {
+      if (this.probe.stale) {
+        this.probe.stale = false;
+        this.probe.capture(this.camera.position);
+      } else this.probe.update(this.camera.position);
+    }
     r.clear();
     r.render(this.scene, this.camera);
     const gun = this.state !== 'menu' && this.state !== 'done' && !(this.state === 'preview' && this.previewFocus !== 'weapons');
     if (gun && this.view && this.view.root.visible) {
-      r.clearDepth();
-      r.render(this.view.scene, this.view.camera);
+      this.view.syncLights(this);
+      this.view.render(r);
     }
     if (this.previewFocus && this.previewFocus !== 'home') this.previewStats();
   }
@@ -1395,7 +1417,12 @@ export class Game {
     if (this.fs.t >= 3) {
       const fps = this.fs.n / this.fs.t;
       this.fs = { t: 0, n: 0 };
-      if (fps < 40 && this.pixelRatio > 0.75) {
+      // slow: first freeze the reflections, then plain gun edges, then lower sharpness
+      if (fps < 40 && this.probe?.live) {
+        this.probe.live = false;
+        this.probe.stale = true;
+      } else if (fps < 40 && this.view.smooth) this.view.smooth = false;
+      else if (fps < 40 && this.pixelRatio > 0.75) {
         this.pixelRatio = Math.max(0.75, this.pixelRatio - 0.25);
         this.renderer.setPixelRatio(this.pixelRatio);
         this.resize();
