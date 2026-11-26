@@ -12,6 +12,7 @@ const SHOTS = {
 const VOICES = {
   walker: { pitch: 1, vol: 1, dur: 0.9, wobble: 5, formant: 500, rasp: 0 },
   runner: { pitch: 1.45, vol: 0.9, dur: 0.55, wobble: 11, formant: 750, rasp: 0.25 },
+  bloater: { pitch: 0.75, vol: 1.1, dur: 1.1, wobble: 7, formant: 420, rasp: 0.4 },
   brute: { pitch: 0.55, vol: 1.25, dur: 1.3, wobble: 3, formant: 320, rasp: 0.1 },
 };
 
@@ -214,6 +215,20 @@ export class Sound {
     this._groan({ vol: 0.75, pan, type, pitch: V.pitch * 1.25, dur: V.dur * 0.55 });
     this.hiss(0.18, 0.35 * V.vol, 'bandpass', 1200 * V.pitch, 1.2, this.sfx, this.t(), 0.02);
     if (type === 'brute') this.osc('sine', 90, 45, 0.25, 0.8, this.sfx, this.t() + 0.12);
+    if (type === 'bloater') {
+      // swelling: a rising wet hiss + whine until it bursts
+      const t = this.t();
+      this.hiss(0.85, 0.35, 'bandpass', 900, 0.8, this.sfx, t, 0.6);
+      this.osc('sine', 180, 900, 0.8, 0.18, this.sfx, t);
+    }
+  }
+  // the bloater bursts
+  _explode({ vol = 1 } = {}) {
+    const t = this.t();
+    this.osc('sine', 95, 24, 0.9, 1.2 * vol, this.sfx, t);
+    this.hiss(1.1, 0.9 * vol, 'lowpass', 900, 0.7, this.sfx, t);
+    this.hiss(0.25, 0.6 * vol, 'bandpass', 2200, 1.2, this.sfx, t + 0.02);
+    for (let i = 0; i < 4; i++) this.hiss(0.12, 0.25 * vol, 'bandpass', 600 + Math.random() * 900, 2, this.sfx, t + 0.25 + i * 0.11 + Math.random() * 0.05); // gore landing
   }
   _hurt() {
     const t = this.t();

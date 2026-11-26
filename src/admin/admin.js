@@ -182,6 +182,7 @@ function go(id) {
 const TYPE_HELP = {
   walker: 'Normal-speed zombie. The main horde from wave 1.',
   runner: 'Fast and fragile. Joins from the wave set in Waves & difficulty.',
+  bloater: 'Swollen and slow. When it reaches you it swells up and bursts, hurting you and every zombie around it. Shoot it early, or when it is in a crowd. Comes before the brutes.',
   brute: 'Slow, big and tough. Hits hardest.',
 };
 const STATE_HELP = { idle: 'Idle', walk: 'Walk', run: 'Run', hit: 'Bullet hit', attack: 'Attack', death: 'Death', jump: 'Window leap' };
@@ -195,7 +196,7 @@ const RENDER = {
     return [
       h('p', { class: 'intro' }, 'Change how the game looks, sounds and plays. Every change shows "Unsaved changes" until you press Save. Use ▶ Preview game to play with the saved settings right here.'),
       h('div', { class: 'cards' },
-        card('Zombies', 'Upload a rigged 3D model (.glb / .gltf / .fbx) for each of the 3 zombie types, set tint, glow and pulse, and pick which animation plays for walk, run, hit, death and more.', h('button', { class: 'btn', onclick: () => go('zombies') }, 'Open Zombies')),
+        card('Zombies', 'Upload a rigged 3D model (.glb / .gltf / .fbx) for each of the 4 zombie types, set tint, glow and pulse, and pick which animation plays for walk, run, hit, death and more.', h('button', { class: 'btn', onclick: () => go('zombies') }, 'Open Zombies')),
         card('Animations', 'Upload animation files separately (for example Mixamo .fbx "Zombie Walk" without skin). Their clips then appear in each zombie\'s animation lists.', h('button', { class: 'btn', onclick: () => go('animations') }, 'Open Animation library')),
         card('Lighting & sound', 'Fog, moonlight, flashlight, street lamps (how many are off / flickering), window lights, volumes and your own sound files.', h('div', { style: 'display:flex;gap:8px' }, h('button', { class: 'btn', onclick: () => go('lighting') }, 'Lighting'), h('button', { class: 'btn', onclick: () => go('sound') }, 'Sound'))),
         card('Status', '', status),
@@ -281,6 +282,10 @@ const RENDER = {
         field(`${P}.speed`, 'Speed (m/s)', 'range', { min: 0.3, max: 7, step: 0.05 }),
         field(`${P}.damage`, 'Damage per hit', 'range', { min: 1, max: 100 }),
         field(`${P}.score`, 'Points per kill', 'range', { min: 0, max: 200 })),
+      zType === 'bloater' ? card('Blast', 'Damage per hit (above) is the blast damage to you at the centre; it gets smaller towards the edge. Shot down far away, it bursts without hurting you.',
+        field(`${P}.blastRadius`, 'Blast radius (m)', 'range', { min: 1, max: 8, step: 0.1 }),
+        field(`${P}.blastZombieDamage`, 'Damage to other zombies', 'range', { min: 0, max: 500, step: 5, help: 'At the centre. Zombies killed by the blast count as your kills.' }),
+        field(`${P}.fuse`, 'Swell time (s)', 'range', { min: 0.3, max: 3, step: 0.05, help: 'How long it swells before bursting: the player\'s warning to back off.' })) : '',
       card('3D model', 'Rigged model for this zombie. Leave empty to use the built-in zombie.',
         field(`${P}.model`, 'Model file', 'upload', { accept: '.glb,.gltf,.fbx', none: 'Built-in zombie', after: () => setTimeout(renderAnims, 50) }),
         field(`${P}.height`, 'Height (m)', 'range', { min: 1, max: 4, step: 0.05, help: 'Models are scaled to this height automatically.' }),
@@ -367,7 +372,9 @@ const RENDER = {
         field(`${W}.healthGrowth`, 'Health +/wave', 'range', { min: 0, max: 0.5, step: 0.01 }),
         field(`${W}.speedGrowth`, 'Speed +/wave', 'range', { min: 0, max: 0.2, step: 0.01 }),
         field(`${W}.runnerFromWave`, 'Runners from wave', 'range', { min: 1, max: 20 }),
-        field(`${W}.bruteFromWave`, 'Brutes from wave', 'range', { min: 1, max: 20 })),
+        field(`${W}.bruteFromWave`, 'Brutes from wave', 'range', { min: 1, max: 20 }),
+        field(`${W}.bloaterFromWave`, 'Bloaters from wave', 'range', { min: 1, max: 20, help: 'Keep it lower than Brutes so bloaters come first.' }),
+        field(`${W}.maxBloaters`, 'Bloaters at once', 'range', { min: 1, max: 6, help: 'One more every 4 waves after they start.' })),
       card('Spawning', '',
         field(`${W}.windowChance`, 'Leap from windows', 'range', { min: 0, max: 1, step: 0.05, help: 'Share of zombies that jump out of building windows.' }),
         field(`${W}.spawnAhead`, 'Spawn distance (m)', 'range', { min: 15, max: 60 }),
@@ -479,7 +486,7 @@ const RENDER = {
   sound() {
     const S = 'sound';
     const ZLABELS = { groan: 'Groan (while walking)', attack: 'Attack (lunges at you)', hit: 'Bullet hit', die: 'Dies' };
-    const LABELS = { zombieAttack: 'Zombie attack', shot: 'Gunshot (any pistol without its own)', empty: 'Empty click', reload: 'Reload', groan: 'Zombie groan', zombieHit: 'Bullet hits zombie', zombieDie: 'Zombie dies', hurt: 'Player hurt', heal: 'Heal', coin: 'Reward coin', glass: 'Window breaks', waveStart: 'Wave starts', waveClear: 'Wave cleared', music: 'Music (loops)', ambience: 'Night ambience (loops)' };
+    const LABELS = { zombieAttack: 'Zombie attack', shot: 'Gunshot (any pistol without its own)', empty: 'Empty click', reload: 'Reload', groan: 'Zombie groan', zombieHit: 'Bullet hits zombie', zombieDie: 'Zombie dies', hurt: 'Player hurt', heal: 'Heal', coin: 'Reward coin', glass: 'Window breaks', waveStart: 'Wave starts', waveClear: 'Wave cleared', explode: 'Bloater bursts', music: 'Music (loops)', ambience: 'Night ambience (loops)' };
     return h('div', { class: 'cards' },
       card('Volumes', '',
         field(`${S}.master`, 'Master', 'range', { min: 0, max: 1, step: 0.01 }),

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { radial } from './textures.js';
 import { buildTemplate, instantiate, updateTemplateLook, updateHalo } from './zombieFactory.js';
 import { ZOMBIE_TYPES } from '../shared/defaults.js';
 import { ROAD_HALF } from './road.js';
@@ -32,6 +33,8 @@ export class Zombies {
       this.lights.push(l);
     }
     this._cand = [];
+    this.blasts = []; // bloater bursts lighting the street for a moment
+    this.flashes = [];
   }
 
   async load(cfg, apiBase) {
@@ -53,7 +56,7 @@ export class Zombies {
     bar.renderOrder = 999;
     bg.renderOrder = fill.renderOrder = 999;
     bar.visible = false;
-    bar.scale.setScalar(type === 'brute' ? 0.9 : 0.6);
+    bar.scale.setScalar(type === 'brute' || type === 'bloater' ? 0.9 : 0.6);
     return { inst, bar, fill };
   }
 
@@ -75,6 +78,8 @@ export class Zombies {
     };
     z.hp = z.maxHp;
     z.inst.reset();
+    z.inst.root.visible = true;
+    z.inst.root.scale.setScalar(1);
     z.inst.hitboxes.forEach((h) => (h.userData.zombie = z));
     this.g.scene.add(z.inst.root, z.bar);
     z.bar.visible = false;
@@ -183,8 +188,17 @@ export class Zombies {
           z.s += (fs / len) * spd * dt;
           z.x += Math.max(-sideCap, Math.min(sideCap, fx / len)) * spd * dt;
           z.x = Math.max(-LANE, Math.min(LANE, z.x));
+          // bloater: stops close to you, swells and bursts
+          if (z.type === 'bloater' && Math.abs(z.s - sP) < 2.4 && Math.abs(z.x - pX) < 2) {
+            z.state = 'fuse';
+            z.t = 0;
+            z.inst.play('attack', { fade: 0.1, timeScale: 0.6 });
+            g.sound.play('zombieAttack', { alt: ['z:bloater:attack'], type: 'bloater', pan: Math.max(-1, Math.min(1, (z.x - pX) / 4)) });
+            this.place(z, true);
+            break;
+          }
           const range = z.type === 'brute' ? 1.9 : 1.5;
-          if (Math.abs(z.s - sP) < range && Math.abs(z.x - pX) < 1.7) {
+          if (z.type !== 'bloater' && Math.abs(z.s - sP) < range && Math.abs(z.x - pX) < 1.7) {
             z.state = 'attack';
             z.t = 0;
             z.atkDur = z.inst.play('attack', { fade: 0.1 }) || 0.6;
@@ -214,6 +228,24 @@ export class Zombies {
           }
           break;
         }
+        case 'fuse': {
+          const fuse = Math.max(0.2, z.cfg.fuse ?? 0.8), p = Math.min(1, z.t / fuse);
+          z.s -= spd * 0.12 * dt;
+          this.place(z, true);
+          root.scale.set(1 + 0.22 * p + 0.04 * Math.sin(z.t * 34), 1 + 0.1 * p, 1 + 0.22 * p + 0.04 * Math.cos(z.t * 34));
+          if (p >= 1) {
+            this.explode(z, false);
+            continue;
+          }
+          break;
+        }
+        case 'gone':
+          z.deadT += dt;
+          if (z.deadT > 0.6) {
+            this.remove(i);
+            continue;
+          }
+          break;
         case 'pass': {
           // shove past the player and leave — no second hit
           z.x += (z.passX - z.x) * Math.min(1, dt * 3);
@@ -242,7 +274,10 @@ export class Zombies {
           break;
       }
       // halo (brighter + window-red while leaping; fades out when dead)
-      if (z.state === 'leap') {
+      if (z.state === 'fuse') {
+        const p = Math.min(1, z.t / Math.max(0.2, z.cfg.fuse ?? 0.8));
+        updateHalo(z.inst, g.camera.position, { boost: 1.5 + 4 * p * (0.6 + 0.4 * Math.sin(z.t * 30)) });
+      } else if (z.state === 'leap') {
         const p = Math.min(1, z.t / z.leap.dur);
         updateHalo(z.inst, g.camera.position, { boost: (g.cfg.lighting.leapGlow ?? 2.5) * (0.6 + 0.4 * Math.sin(p * Math.PI)), color: g.cfg.lighting.windowGlowColor });
       } else updateHalo(z.inst, g.camera.position, { fade: z.state === 'dead' ? Math.max(0, 1 - z.deadT * 1.2) : 1 });
@@ -264,6 +299,7 @@ export class Zombies {
       } else z.bar.visible = false;
     }
     this.separate(dt);
+    this.updateBlasts(dt);
     this.updateLights();
   }
 
@@ -294,15 +330,18 @@ export class Zombies {
     const g = this.g, Lc = g.cfg.lighting, k = Lc.zombieLightStrength ?? 1;
     const cand = this._cand;
     cand.length = 0;
+    // bloater bursts first: a big short flash
+    for (const b of this.blasts) cand.push({ pri: -1, d: 0, pos: b.pos, color: b.color, i: 90 * b.k, dist: b.r * 3.5 });
     for (const w of g.world.glowingWindows()) cand.push({ pri: 0, d: 0, pos: w.lightPos, color: Lc.windowGlowColor, i: 30 * w.k, dist: 11 });
     for (const z of this.list) {
       if (z.state === 'dead' || z.idle && g.state !== 'menu' && g.state !== 'preview') continue;
       const d = Math.abs(z.s - g.sP);
       if (z.s < g.sP - 2 || d > 30) continue;
-      const leap = z.state === 'leap';
+      const leap = z.state === 'leap', fuse = z.state === 'fuse';
       const halo = z.cfg.halo ?? 0.6;
-      if (!leap && halo <= 0.01) continue;
-      cand.push({ pri: leap ? 1 : 2, d, z, color: leap ? Lc.windowGlowColor : z.cfg.haloColor, i: leap ? 22 : 5 * halo * (z.inst.tpl.pulse ?? 1), dist: leap ? 10 : 6 });
+      if (z.state === 'gone' || (!leap && !fuse && halo <= 0.01)) continue;
+      if (fuse) cand.push({ pri: 1, d, z, color: z.cfg.haloColor, i: 10 + 25 * Math.min(1, z.t / (z.cfg.fuse ?? 0.8)), dist: 9 });
+      else cand.push({ pri: leap ? 1 : 2, d, z, color: leap ? Lc.windowGlowColor : z.cfg.haloColor, i: leap ? 22 : 5 * halo * (z.inst.tpl.pulse ?? 1), dist: leap ? 10 : 6 });
     }
     cand.sort((a, b) => a.pri - b.pri || a.d - b.d);
     this.lights.forEach((l, n) => {
@@ -342,6 +381,12 @@ export class Zombies {
     g.effects.blood(point, _a.subVectors(point, g.camera.position).normalize().multiplyScalar(0.6));
     if (g.perks.slow) z.slowT = 2;
     if (z.hp <= 0) {
+      if (z.type === 'bloater') {
+        // shot down: it still bursts (the kill counts for you)
+        this.resolve(z, 'killed');
+        this.explode(z, true);
+        return true;
+      }
       z.state = 'dead';
       z.deadT = 0;
       z.bar.visible = false;
@@ -353,11 +398,73 @@ export class Zombies {
     }
     g.sound.play('zombieHit', { alt: [`z:${z.type}:hit`], type: z.type, pan: z.x / 6 });
     if (z.state === 'walk') {
-      const stag = (z.type === 'brute' ? 0.12 : 0.3) + g.perks.stagger;
+      const stag = (z.type === 'brute' ? 0.12 : z.type === 'bloater' ? 0.2 : 0.3) + g.perks.stagger;
       z.staggerT = stag;
       z.inst.play('hit', { fade: 0.05, restart: true });
     }
     return false;
+  }
+
+  // a bloater bursts: gore, a flash of light, a shake, and damage to you + nearby zombies
+  explode(z, shot) {
+    const g = this.g, c = z.cfg, R = c.blastRadius ?? 3.5;
+    if (z.state === 'gone') return;
+    z.state = 'gone';
+    z.deadT = 0;
+    z.bar.visible = false;
+    this.hitboxes = this.hitboxes.filter((h) => h.userData.zombie !== z);
+    const p = z.inst.root.position.clone();
+    p.y += z.inst.tpl.height * 0.55;
+    z.inst.root.visible = false;
+    const fx = g.effects;
+    fx.burst(p, { n: 70, color: [0.35, 0.5, 0.05], speed: 6, up: 1.1, spread: 1.3 });
+    fx.burst(p, { n: 45, color: [0.5, 0.03, 0.02], speed: 5, up: 1.3, spread: 1.2 });
+    this.blasts.push({ pos: p, color: c.haloColor || '#9dff2e', k: 1, r: R });
+    this.flash(p, c.haloColor);
+    // you: full damage at the centre, nothing past the radius
+    const pX = g.pX || 0, d = Math.hypot(z.s - g.sP, z.x - pX);
+    g.sound.play('explode', { alt: ['z:bloater:die'], vol: Math.max(0.35, 1 - d / 25) });
+    g.hurtShake = Math.max(g.hurtShake || 0, Math.max(0, 0.55 * (1 - d / (R * 3))));
+    if (!shot || d < R) {
+      if (d < R && g.state === 'play') g.playerHit({ dmg: Math.round(z.dmg * Math.pow(1 - d / R, 0.6)) });
+    }
+    if (!shot) this.resolve(z, 'burst');
+    // other zombies caught in it (chains into other bloaters)
+    for (const o of [...this.list]) {
+      if (o === z || o.state === 'dead' || o.state === 'gone' || o.idle !== z.idle) continue;
+      const od = Math.hypot(o.s - z.s, o.x - z.x);
+      if (od < R) this.damage(o, (c.blastZombieDamage ?? 140) * (1 - (od / R) * 0.6), o.inst.root.position.clone().setY(o.inst.root.position.y + 1.2));
+    }
+  }
+
+  // big green flash sprite at a burst (pooled)
+  flash(p, color) {
+    let f = this.flashes.find((s) => !s.visible);
+    if (!f) {
+      f = new THREE.Sprite(new THREE.SpriteMaterial({ map: radial(), blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      this.flashes.push(f);
+      this.g.scene.add(f);
+    }
+    f.position.copy(p);
+    f.material.color.set(color || '#9dff2e');
+    f.userData.t = 0;
+    f.visible = true;
+  }
+
+  updateBlasts(dt) {
+    for (let i = this.blasts.length - 1; i >= 0; i--) {
+      const b = this.blasts[i];
+      b.k -= dt * 3.2;
+      if (b.k <= 0) this.blasts.splice(i, 1);
+    }
+    for (const f of this.flashes) {
+      if (!f.visible) continue;
+      f.userData.t += dt;
+      const t = f.userData.t;
+      f.scale.setScalar(2 + t * 18);
+      f.material.opacity = Math.max(0, 1 - t / 0.35);
+      if (t > 0.35) f.visible = false;
+    }
   }
 
   resolve(z, how) {
@@ -377,6 +484,8 @@ export class Zombies {
 
   clear() {
     for (let i = this.list.length - 1; i >= 0; i--) this.remove(i);
+    this.blasts.length = 0;
+    for (const f of this.flashes) f.visible = false;
   }
 
   get active() {

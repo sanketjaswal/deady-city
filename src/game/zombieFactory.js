@@ -56,6 +56,7 @@ const BONES = [
 const LOOKS = {
   walker: { skin: '#7d8f6a', shirt: '#4a5560', pants: '#2c3340', torsoW: 1, armW: 1, hunch: 8 },
   runner: { skin: '#9aa08a', shirt: '#6a2a24', pants: '#3a3530', torsoW: 0.9, armW: 0.85, hunch: 14 },
+  bloater: { skin: '#8d9a58', shirt: '#57553a', pants: '#3a3428', torsoW: 1.55, armW: 1.15, hunch: 5, belly: true },
   brute: { skin: '#6f7a5e', shirt: '#2b2b2b', pants: '#2a2420', torsoW: 1.45, armW: 1.5, hunch: 18 },
 };
 
@@ -107,6 +108,14 @@ function proceduralGeometry(type) {
   part(0, [0.34 * tw, 0.2, 0.21], [0, 0, 0], look.pants);
   part(1, [0.33 * tw, 0.24, 0.2 * (tw > 1 ? 1.2 : 1)], [0, 0.1, 0], look.shirt, body, 0.35);
   part(2, [0.42 * tw, 0.3, 0.23 * (tw > 1 ? 1.25 : 1)], [0, 0.12, 0], look.shirt, body, 0.4);
+  if (look.belly) {
+    // swollen belly + boils
+    part(1, [0.5, 0.42, 0.44], [0, 0.06, 0.1], look.skin, body, 0.25);
+    part(2, [0.52, 0.3, 0.4], [0, 0.08, 0.06], look.skin, body, 0.3);
+    part(1, [0.09, 0.09, 0.06], [0.12, 0.12, 0.33], '#c9e04a');
+    part(1, [0.07, 0.07, 0.05], [-0.1, -0.02, 0.33], '#c9e04a');
+    part(2, [0.08, 0.08, 0.05], [-0.16, 0.14, 0.27], '#c9e04a');
+  }
   part(3, [0.1, 0.1, 0.1], [0, 0.03, 0], look.skin);
   part(4, [0.24, 0.27, 0.25], [0, 0.14, 0.01], look.skin, body, 0.2);
   part(4, [0.18, 0.06, 0.12], [0, 0.0, 0.08], '#3a1a1a'); // open jaw
@@ -151,7 +160,7 @@ function proceduralClips(type) {
   const c = {};
   // walk
   {
-    const T = type === 'brute' ? 1.5 : 1.15, t = [0, T / 4, T / 2, (3 * T) / 4, T];
+    const T = type === 'brute' || type === 'bloater' ? 1.5 : 1.15, t = [0, T / 4, T / 2, (3 * T) / 4, T];
     c.walk = new THREE.AnimationClip('walk', T, [
       pos('hips', t, [[0, hipY - 0.03, 0], [0, hipY, 0], [0, hipY - 0.03, 0], [0, hipY, 0], [0, hipY - 0.03, 0]]),
       rot('hips', t, [[0, 8, 0], [0, 0, 0], [0, -8, 0], [0, 0, 0], [0, 8, 0]]),
@@ -648,7 +657,7 @@ export function instantiate(tpl) {
   }
   root.add(model);
   const H = tpl.height;
-  const wide = tpl.type === 'brute' ? 1.35 : 1;
+  const wide = tpl.type === 'brute' ? 1.35 : tpl.type === 'bloater' ? 1.3 : 1;
   // invisible hit boxes on layer 1 (raycast only)
   const body = new THREE.Mesh(hitGeo, hitMat);
   body.scale.set(0.62 * wide, H * 0.8, 0.55 * wide);

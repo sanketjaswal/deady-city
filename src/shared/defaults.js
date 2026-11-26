@@ -2,11 +2,11 @@
 // server stores it; the game merges the stored copy over these defaults, so a
 // missing or older saved config never breaks anything.
 
-export const ZOMBIE_TYPES = ['walker', 'runner', 'brute'];
+export const ZOMBIE_TYPES = ['walker', 'runner', 'bloater', 'brute'];
 export const ANIM_STATES = ['idle', 'walk', 'run', 'hit', 'attack', 'death', 'jump'];
 export const SOUND_KEYS = [
   'shot', 'empty', 'reload', 'groan', 'zombieHit', 'zombieDie', 'hurt', 'heal',
-  'coin', 'glass', 'waveStart', 'waveClear', 'music', 'ambience', 'zombieAttack',
+  'coin', 'glass', 'waveStart', 'waveClear', 'music', 'ambience', 'zombieAttack', 'explode',
 ];
 export const ZOMBIE_SOUNDS = ['groan', 'attack', 'hit', 'die']; // per zombie type, uploaded files
 
@@ -70,6 +70,8 @@ export const DEFAULTS = {
     speedGrowth: 0.03,
     runnerFromWave: 2,
     bruteFromWave: 3,
+    bloaterFromWave: 2, // keep it before brutes
+    maxBloaters: 1, // at once (+1 every 4 waves after they start)
     windowChance: 0.3, // share of spawns that leap out of building windows
     breakSeconds: 10,
     spawnAhead: 34,
@@ -77,6 +79,14 @@ export const DEFAULTS = {
   zombies: {
     walker: zombie({ label: 'Walker', health: 60, speed: 1.35, damage: 12, height: 1.8, score: 10 }),
     runner: zombie({ label: 'Runner', health: 40, speed: 3.8, damage: 8, height: 1.75, score: 15, eyeColor: '#ffb02e', haloColor: '#ff9a2e' }),
+    // swells up next to you and bursts: hurts you and every zombie around it
+    bloater: zombie({
+      label: 'Bloater', health: 45, speed: 1.1, damage: 30, height: 1.85, score: 25,
+      eyeColor: '#c8ff3a', glow: 0.35, glowColor: '#3f6a00', pulseSpeed: 1.1, pulseAmount: 0.6, haloColor: '#9dff2e', halo: 0.9, haloSize: 1.3,
+      blastRadius: 3.5, // metres
+      blastZombieDamage: 140, // to other zombies at the centre (less further out)
+      fuse: 0.8, // seconds it swells before bursting (your warning)
+    }),
     brute: zombie({ label: 'Brute', health: 240, speed: 0.95, damage: 26, height: 2.35, score: 40, eyeColor: '#ff2bd6', glow: 0.15, glowColor: '#5a0010', haloColor: '#ff2bd6', haloSize: 1.2 }),
   },
   weapons: {

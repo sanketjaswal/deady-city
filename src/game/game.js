@@ -331,7 +331,7 @@ export class Game {
     $('bestLbl').textContent = best ? `BEST: WAVE ${localStorage.getItem('bc-bestWave') || 1} · ${best} PTS` : '';
     // a few zombies lurking under the lamps as the home backdrop
     const wave = { hp: 1, dmg: 1, speed: 1 };
-    [['walker', 15, -1.2], ['brute', 19, 1.4], ['runner', 23, 0.2]].forEach(([t, s, x]) => this.zombies.spawn(t, { s, x, wave, idle: true }));
+    [['walker', 15, -1.2], ['brute', 19, 1.4], ['bloater', 21, -2], ['runner', 23, 0.2]].forEach(([t, s, x]) => this.zombies.spawn(t, { s, x, wave, idle: true }));
     this.lastMenuGroan = 0;
   }
 
@@ -608,6 +608,7 @@ export class Game {
     const c = this.cfg.waves;
     const runner = n >= c.runnerFromWave ? Math.min(0.45, 0.2 + 0.05 * (n - c.runnerFromWave)) : 0;
     const brute = n >= c.bruteFromWave ? Math.min(0.3, 0.12 + 0.03 * (n - c.bruteFromWave)) : 0;
+    const bloater = n >= c.bloaterFromWave ? Math.min(0.2, 0.1 + 0.02 * (n - c.bloaterFromWave)) : 0;
     return {
       n,
       count: Math.round(c.baseCount + (n - 1) * c.countPerWave),
@@ -619,9 +620,10 @@ export class Game {
       dmg: 1 + c.damageGrowth * (n - 1),
       hp: 1 + c.healthGrowth * (n - 1),
       speed: Math.min(1.5, 1 + c.speedGrowth * (n - 1)),
-      w: { walker: Math.max(0.25, 1 - runner - brute), runner, brute },
+      w: { walker: Math.max(0.25, 1 - runner - brute - bloater), runner, bloater, brute },
+      maxBloaters: n >= c.bloaterFromWave ? (c.maxBloaters ?? 1) + Math.floor((n - c.bloaterFromWave) / 4) : 0,
       spawnT: 1.5,
-      forced: ZOMBIE_TYPES.filter((t) => t !== 'walker' && !this.seenTypes.has(t) && (t === 'runner' ? runner : brute) > 0),
+      forced: ZOMBIE_TYPES.filter((t) => t !== 'walker' && !this.seenTypes.has(t) && ({ runner, bloater, brute }[t] || 0) > 0),
     };
   }
 
@@ -644,8 +646,10 @@ export class Game {
       this.seenTypes.add(t);
       return t;
     }
-    let r = Math.random() * (W.w.walker + W.w.runner + W.w.brute);
-    for (const t of ZOMBIE_TYPES) if ((r -= W.w[t]) <= 0) {
+    const full = this.zombies.list.filter((z) => z.type === 'bloater' && z.state !== 'gone' && z.state !== 'dead').length >= W.maxBloaters;
+    const w = { ...W.w, bloater: full ? 0 : W.w.bloater || 0 };
+    let r = Math.random() * ZOMBIE_TYPES.reduce((a, t) => a + (w[t] || 0), 0);
+    for (const t of ZOMBIE_TYPES) if ((r -= w[t] || 0) <= 0) {
       this.seenTypes.add(t);
       return t;
     }
@@ -1284,7 +1288,7 @@ export class Game {
     this.view.lowerTarget = 0;
     $('gunImg').style.visibility = focus === 'weapons' ? '' : 'hidden';
     const wave = { hp: 1, dmg: 1, speed: 1 };
-    [['walker', 9, -2.2], ['brute', 13, 1.6], ['runner', 17, -0.4], ['walker', 22, 2.8], ['walker', 27, -2.9]].forEach(([t, s, x]) => this.zombies.spawn(t, { s, x, wave, idle: true }));
+    [['walker', 9, -2.2], ['brute', 13, 1.6], ['runner', 17, -0.4], ['bloater', 20, 2.4], ['walker', 22, 2.8], ['walker', 27, -2.9]].forEach(([t, s, x]) => this.zombies.spawn(t, { s, x, wave, idle: true }));
   }
 
   applyPreview(cfg, msg = {}) {
