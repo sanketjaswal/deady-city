@@ -1,4 +1,4 @@
-# Deady City
+# Dead City
 
 A light 3D zombie wave-survival game for the browser (phones and desktop), with an admin panel.
 
@@ -36,6 +36,7 @@ Put them in a `.env` file in the project folder (copy `.env.example`), or set th
 | `MONGODB_DB` | Database name (default `blackout_city`) |
 | `DATA_DIR` | Folder for settings + uploads when MongoDB is not used (default `./data`) |
 | `CORS_ORIGINS` | Comma list of sites allowed to call the API when the game is embedded elsewhere (empty = any) |
+| `PUBLIC_URL` | Optional site address for link previews (e.g. `https://dead-city-….herokuapp.com`). Empty = the address the visitor used |
 
 Frontend build: `VITE_API_URL` points a statically hosted build at another API. You can also add `?api=https://host` to the game URL.
 
@@ -46,6 +47,13 @@ Frontend build: `VITE_API_URL` points a statically hosted build at another API. 
   `{ source: 'blackout-city', type: 'start' }` and
   `{ source: 'blackout-city', type: 'gameover', wave, kills, headshots, distance, score }`.
 - `?autostart=1` skips the home screen (the admin preview uses it).
+
+## Logo, share preview and home-screen app
+
+- Brand art lives in `scripts/brand/art.mjs` (blood moon, ruined skyline, zombie hand). `node scripts/brand/build.mjs` renders `public/`: `favicon.svg`, `logo.svg`, `icons/*.png` (192, 512, maskable, Apple 180, favicon 32) and `og-image.jpg` (1200 × 630 share image). It needs Chrome or Edge.
+- `index.html` has Open Graph / Twitter tags. `__ORIGIN__` in them is replaced by the server with the real site address, because WhatsApp needs absolute image URLs. WhatsApp caches previews per link: a link already shared before this change can keep its old preview for a while; a fresh link (or `?v=2`) shows the new one.
+- `public/manifest.webmanifest` makes "Add to home screen" install **Dead City** fullscreen, landscape, with the dark splash. iOS uses the apple-touch-icon and `apple-mobile-web-app-title`.
+- The loading screen is the opening animation (moon rises, city appears, hand bursts up, title slams in). It stays at least 2.7 s, then fades into the home screen.
 
 ## Admin panel (/admin)
 
@@ -86,3 +94,22 @@ src/game/powerups.js         power-up list and tiers
 src/admin/                   admin panel + zombie preview
 server/                      Express API: config, login, uploads (disk or MongoDB)
 ```
+
+## Sitero 26 platform: trial and final runs
+
+The game reads its link when it loads (`src/game/platform.js`):
+
+| Param | Meaning |
+|---|---|
+| `id` | `email|name|team`. With a valid email and a name the run is **FINAL**; without it (or with no `id`) it is a **TRIAL**. |
+| `game` | Game name on the platform leaderboard (default `Dead City`). Must match a game set up on the platform. |
+| `admin` | base64 of the score API URL (`.../submitscore`). |
+| `platform` | base64 of the leaderboard page URL (shown as **See leaderboard**). |
+| `test=1` | Developer check: the platform validates the score but saves nothing. |
+
+- **Trial**: play as often as you like; the score is never sent anywhere. Restart / Hunt again / Home are available.
+- **Final**: one run. No Restart, Hunt again or Home (in the pause menu or on game over). When the run ends the score is POSTed as `{ id, gname, score, timeTaken }` (time in seconds of real play); if it fails, **Try again** resends it. A final run counts as used the moment it starts: progress is saved every second, and if the page is refreshed or closed mid-run, opening the link again ends the run with the score reached so far and sends it. After that the link only shows the saved score (on that device).
+
+Example final link:
+`https://<app>.herokuapp.com/?id=player%40mail.com%7CPlayer%20Name%7CTeam%20A&game=Dead%20City&admin=<base64 api url>&platform=<base64 leaderboard url>`
+

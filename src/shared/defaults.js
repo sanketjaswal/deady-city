@@ -34,7 +34,7 @@ const zombie = (o) => ({
 
 export const DEFAULTS = {
   general: {
-    title1: 'DEADY',
+    title1: 'DEAD',
     title2: 'CITY',
     tagline: 'The lights went out. They came out.',
     goText: 'GO HUNTING!',
@@ -140,6 +140,12 @@ export function clone(o) {
 }
 
 // Deep merge: plain objects merge, everything else (arrays, values) is replaced.
+// Fix values saved by older versions (the game used to be called "Deady City").
+export function migrateConfig(cfg) {
+  if (cfg?.general?.title1 === 'DEADY') cfg.general.title1 = 'DEAD';
+  return cfg;
+}
+
 export function deepMerge(base, over) {
   if (!isObj(over)) return clone(base);
   const out = clone(base);

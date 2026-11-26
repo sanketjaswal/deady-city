@@ -1,4 +1,4 @@
-import { DEFAULTS, ZOMBIE_TYPES, ANIM_STATES, SOUND_KEYS, deepMerge, clone, getPath, setPath } from '../shared/defaults.js';
+import { DEFAULTS, ZOMBIE_TYPES, ANIM_STATES, SOUND_KEYS, deepMerge, migrateConfig, clone, getPath, setPath } from '../shared/defaults.js';
 import { loadAsset } from '../game/zombieFactory.js';
 import { ZombiePreview } from './preview.js';
 import { LivePreview } from './livePreview.js';
@@ -516,7 +516,7 @@ function showLogin() {
 async function boot() {
   try {
     const saved = await api('/api/config');
-    draft = deepMerge(DEFAULTS, saved);
+    draft = migrateConfig(deepMerge(DEFAULTS, saved));
     savedJSON = JSON.stringify(draft);
   } catch (e) {
     toast('Could not load settings: ' + e.message, true);

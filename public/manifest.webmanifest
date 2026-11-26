@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "Dead City",
+  "short_name": "Dead City",
+  "description": "Zombie survival shooter. Tap to shoot the zombies bursting out of the windows, grab reward coins and see how many waves you last.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#030204",
+  "theme_color": "#030204",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

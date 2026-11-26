@@ -32,11 +32,36 @@ svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- screens ---------- */
 .screen { position: absolute; inset: 0; z-index: 20; }
-#loading { display: grid; place-items: center; background: var(--bg); }
-.load-box { width: min(60vw, 320px); text-align: center; }
-.load-title { font-family: var(--scary); letter-spacing: 0.2em; font-size: 22px; color: var(--blood); margin-bottom: 12px; text-shadow: 0 0 12px rgba(212, 16, 42, 0.6); animation: flick 3s infinite; }
-.load-bar { height: 3px; background: #1a0508; overflow: hidden; }
+/* loading = the opening animation: blood moon rises, the city appears, a hand bursts up, title slams in */
+#loading { z-index: 100; display: grid; place-items: center; background: radial-gradient(ellipse at 50% 38%, #2a0409 0%, #0d0205 48%, #030204 100%); transition: opacity 0.7s ease, transform 0.7s ease; }
+#loading.out { opacity: 0; transform: scale(1.08); pointer-events: none; }
+.intro { display: flex; flex-direction: column; align-items: center; gap: min(2vh, 14px); padding: 16px; animation: introShake 0.42s 1.62s both; }
+.intro-art { width: min(52vh, 72vw, 420px); height: auto; overflow: visible; }
+.intro-art .moon { transform-box: fill-box; transform-origin: center; animation: moonRise 1.2s 0.05s cubic-bezier(0.2, 0.7, 0.2, 1) both, moonPulse 3.2s 1.4s ease-in-out infinite; }
+.intro-art .city { animation: cityUp 0.9s 0.45s ease-out both; }
+.intro-art .fog { animation: fadeIn 1s 0.6s both; }
+.intro-art .win { animation: winFlick 2.6s infinite steps(1); }
+.intro-art .win:nth-child(3n) { animation-delay: -0.9s; animation-duration: 3.4s; }
+.intro-art .win:nth-child(4n + 1) { animation-delay: -1.7s; animation-duration: 1.9s; }
+.intro-art .hand { transform-box: fill-box; transform-origin: 50% 100%; animation: handBurst 0.75s 1.05s cubic-bezier(0.25, 1.4, 0.5, 1) both, handTwitch 2.8s 2.2s ease-in-out infinite; }
+.intro-title { margin: 0; font-family: var(--scary); font-weight: 400; font-size: clamp(40px, min(12vh, 11vw), 110px); line-height: 0.9; letter-spacing: 0.05em; white-space: nowrap; }
+.intro-title .it1 { display: inline-block; color: var(--blood); text-shadow: 0 0 24px rgba(212, 16, 42, 0.75), 0 4px 0 #2a0006; animation: titleSlam 0.5s 1.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.intro-title .it2 { display: inline-block; color: var(--bone); text-shadow: 0 0 20px rgba(255, 60, 60, 0.4), 0 4px 0 #000; animation: titleFlick 0.9s 1.85s both, flick 5s 3s infinite; }
+.load-box { width: min(60vw, 300px); text-align: center; animation: fadeIn 0.5s 0.3s both; }
+.load-title { font-family: var(--ui); font-weight: 700; letter-spacing: 0.5em; font-size: 12px; color: var(--muted); margin-top: 8px; padding-left: 0.5em; }
+.load-bar { height: 3px; background: #1a0508; overflow: hidden; border-radius: 2px; }
 .load-bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--blood-dk), var(--blood)); box-shadow: 0 0 10px var(--blood); transition: width 0.2s; }
+@keyframes moonRise { 0% { opacity: 0; transform: translateY(26%) scale(0.8); } 100% { opacity: 1; transform: none; } }
+@keyframes moonPulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.18); } }
+@keyframes cityUp { 0% { opacity: 0; transform: translateY(40px); } 100% { opacity: 1; transform: none; } }
+@keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes winFlick { 0%, 70%, 100% { opacity: 1; } 72%, 80% { opacity: 0.1; } }
+@keyframes handBurst { 0% { opacity: 0; transform: translateY(70%) rotate(-6deg); } 30% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes handTwitch { 0%, 86%, 100% { transform: none; } 89% { transform: rotate(-2.5deg); } 92% { transform: rotate(2deg); } 95% { transform: rotate(-1deg); } }
+@keyframes titleSlam { 0% { opacity: 0; transform: scale(2.6); filter: blur(8px); } 60% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: none; } }
+@keyframes titleFlick { 0%, 20%, 40% { opacity: 0; } 10%, 30%, 55%, 100% { opacity: 1; } 48% { opacity: 0.25; } }
+@keyframes introShake { 0%, 100% { transform: none; } 15% { transform: translate(-6px, 4px); } 30% { transform: translate(5px, -4px); } 45% { transform: translate(-4px, 2px); } 60% { transform: translate(3px, -2px); } 80% { transform: translate(-1px, 1px); } }
+@media (prefers-reduced-motion: reduce) { #loading *, #loading { animation: none !important; } }
 
 #home { background: radial-gradient(ellipse at 50% 42%, rgba(4, 3, 6, 0) 18%, rgba(4, 3, 6, 0.82) 78%); }
 .home-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--u) * 2); padding: 16px; text-align: center; }
@@ -231,6 +256,19 @@ svg { width: 100%; height: 100%; display: block; }
   .hud-tc { top: calc(max(12px, env(safe-area-inset-top)) + 40px); }
   .hbar { max-width: 44vw; }
 }
+
+/* ---------- trial / final run ---------- */
+.final-run [data-trial] { display: none !important; }
+.mode-tag { margin: 0; font-size: 13px; letter-spacing: 0.22em; font-weight: 700; color: var(--bone); text-shadow: 0 0 8px var(--blood), 0 2px 2px #000; min-height: 1em; }
+.mode-tag b { color: var(--blood); }
+.mode-note { margin: 12px 0 0; font-size: 12px; letter-spacing: 0.18em; color: var(--muted); }
+.submit-box { margin: 4px 0 6px; }
+#submitText { font-size: 15px; letter-spacing: 0.12em; font-weight: 700; color: var(--bone); text-shadow: 0 2px 2px #000; }
+.submit-box.busy #submitText::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.2s steps(4) infinite; }
+@keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
+.submit-box.ok #submitText { color: #6dffb0; text-shadow: 0 0 8px rgba(61, 214, 140, 0.6), 0 2px 2px #000; }
+.submit-box.bad #submitText { color: #ff8a96; }
+#submitText small { display: block; margin-top: 4px; font-size: 12px; letter-spacing: 0.06em; font-weight: 600; color: var(--muted); }
 
 /* ---------- admin live preview ---------- */
 .preview-mode #home button { pointer-events: none; }

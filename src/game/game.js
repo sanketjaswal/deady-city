@@ -9,6 +9,7 @@ import { ICON } from './icons.js';
 import { POWERUPS, newPerks, pickPowerup } from './powerups.js';
 import { resolveUrl } from './zombieFactory.js';
 import { ZOMBIE_TYPES } from '../shared/defaults.js';
+import { readSession, submitScore, doneKey } from './platform.js';
 import * as T from './textures.js';
 
 const $ = (id) => document.getElementById(id);
@@ -32,6 +33,8 @@ export class Game {
     this.playerPos = new THREE.Vector3();
     this.perks = newPerks();
     this.runs = Number(localStorage.getItem('bc-runs') || 0);
+    // trial (free play, score never sent) or final (one run, score sent to the platform)
+    this.session = readSession();
   }
 
   // ------------------------------------------------------------ setup
@@ -82,6 +85,7 @@ export class Game {
     this.renderer.compile(this.scene, this.camera);
     progress(1);
     this.toMenu();
+    this.applySession();
     this.clock = new THREE.Clock();
     this.renderer.setAnimationLoop(() => this.tick());
   }
@@ -138,7 +142,7 @@ export class Game {
     $('t1').textContent = G.title1;
     $('t2').textContent = G.title2;
     $('tagline').textContent = G.tagline;
-    document.title = `${G.title1} ${G.title2}`.trim();
+    document.title = `${G.title1} ${G.title2}`.trim().toLowerCase().replace(/w/g, (m) => m.toUpperCase()) || 'Dead City';
     $('infoEvery').textContent = this.cfg.player.rewardEvery;
     document.querySelectorAll('[data-act="info"]').forEach((b) => (b.innerHTML = ICON.info));
 
@@ -161,8 +165,10 @@ export class Game {
       else if (a === 'sound') this.toggleSound();
       else if (a === 'pause') this.openModal('pause');
       else if (a === 'resume') this.closeModal('pause');
-      else if (a === 'restart') this.restart();
-      else if (a === 'home') this.toMenu();
+      else if (a === 'restart') !this.locked() && this.restart();
+      else if (a === 'home') !this.locked() && this.toMenu();
+      else if (a === 'retrySubmit') this.sendScore();
+      else if (a === 'board') this.openBoard();
       else if (a === 'closePerks') this.closeModal('perks');
     });
     $('playBtn').addEventListener('click', () => this.startRun());
@@ -294,7 +300,7 @@ export class Game {
   toMenu() {
     this.state = 'menu';
     this.setPaused(false);
-    ['hud', 'pause', 'over', 'reward', 'perks', 'info', 'countdown', 'effect', 'loading'].forEach((s) => this.show(s, false));
+    ['hud', 'pause', 'over', 'reward', 'perks', 'info', 'countdown', 'effect'].forEach((s) => this.show(s, false));
     this.show('home', true);
     this.openName = null;
     this.timers = [];
@@ -328,6 +334,7 @@ export class Game {
     Object.assign(this, {
       sP: 0, maxS: 0, vel: 0, pX: 0, velX: 0, maxHealth: P.maxHealth, health: P.maxHealth, hasKit: false,
       wave: 0, W: null, phase: 'wave', kills: 0, headshots: 0, score: 0, owned: {}, perks: newPerks(),
+      runTime: 0, submitted: false,
       usedSecondWind: false, cooldown: 0, reloading: 0, timers: [], hurtShake: 0, moved: 0, firstHit: false, deadT: 0,
       seenTypes: new Set(['walker']),
     });
@@ -358,9 +365,10 @@ export class Game {
     steps.forEach((txt, i) =>
       this.after(i * 0.85, () => {
         const el = $('cdText');
+        el.className = '';
         el.textContent = txt;
+        void el.offsetWidth; // reflow so the animation plays again for every number
         el.className = i === 3 ? 'go pop' : 'pop';
-        void el.offsetWidth;
         this.sound.play('beep', { high: i === 3 });
       }),
     );
@@ -369,7 +377,117 @@ export class Game {
       this.state = 'play';
       this.startWave(1);
     });
-    this.post('start', {});
+    this.post('start', { mode: this.session.mode });
+    this.saveFinalProgress('running');
+    this.saveT = 0;
+  }
+
+  // final run: once it has started there is no restart and no way home
+  locked() {
+    return this.session.final && this.state !== 'menu';
+  }
+
+  // home screen label + page mode (hides restart / home buttons on a final run)
+  applySession() {
+    const S = this.session;
+    document.body.classList.toggle('final-run', S.final);
+    $('modeTag').innerHTML = S.final
+      ? `<b>FINAL RUN</b> · ${esc(S.name.toUpperCase())} · ONE CHANCE`
+      : 'TRIAL RUN · YOUR SCORE IS NOT SAVED';
+    $('bestLbl').classList.toggle('hidden', S.final);
+    $('boardBtn').classList.toggle('hidden', !S.board);
+    $('overNote').textContent = S.final ? '' : 'TRIAL RUN · SCORE NOT SAVED';
+    // closing or refreshing during a final run: store the score reached so far
+    window.addEventListener('pagehide', () => {
+      if (S.final && (this.state === 'play' || this.state === 'countdown')) this.saveFinalProgress('running');
+    });
+    // this player already started their final run on this device
+    if (S.final) {
+      let rec = null;
+      try {
+        rec = JSON.parse(localStorage.getItem(doneKey(S)) || 'null');
+      } catch {}
+      if (rec && rec.status === 'running') this.finishCutRun(rec);
+      else if (rec) this.showFinalDone(rec);
+    }
+  }
+
+  // FINAL run progress, saved while playing: a refresh ends the run with this score
+  saveFinalProgress(status = 'running') {
+    const S = this.session;
+    if (!S.final) return;
+    const rec = { status, score: this.score + Math.floor(this.maxS || 0), wave: this.wave || 1, kills: this.kills || 0, runTime: Math.round((this.runTime || 0) * 10) / 10, at: Date.now() };
+    try {
+      localStorage.setItem(doneKey(S), JSON.stringify(rec));
+    } catch {}
+  }
+
+  // the final run was cut short (page refreshed / closed): its score so far is final
+  finishCutRun(rec) {
+    this.state = 'done';
+    this.show('home', false);
+    Object.assign(this, { finalScore: rec.score, wave: rec.wave, kills: rec.kills, runTime: rec.runTime, submitted: false });
+    $('overTitle').textContent = 'YOUR HUNT IS OVER';
+    $('overStats').innerHTML = `
+      <div><b>${rec.wave}</b><span>WAVE</span></div>
+      <div><b>${rec.kills}</b><span>KILLS</span></div>
+      <div class="best"><b>${rec.score}</b><span>FINAL SCORE · RUN ENDED WHEN THE PAGE WAS RELOADED</span></div>`;
+    this.show('over', true);
+    this.sendScore();
+  }
+
+  showFinalDone(done) {
+    this.state = 'done';
+    this.show('home', false);
+    $('overTitle').textContent = 'YOUR HUNT IS OVER';
+    $('overStats').innerHTML = `
+      <div><b>${done.wave}</b><span>WAVE</span></div>
+      <div><b>${done.kills}</b><span>KILLS</span></div>
+      <div class="best"><b>${done.score}</b><span>YOUR FINAL SCORE</span></div>`;
+    this.submitStatus('ok', 'SCORE SAVED', 'You have already played your final run.');
+    this.show('over', true);
+  }
+
+  submitStatus(kind, text, sub = '') {
+    const box = $('submitBox');
+    box.classList.remove('hidden', 'busy', 'ok', 'bad');
+    box.classList.add(kind);
+    $('submitText').innerHTML = `${esc(text)}${sub ? `<small>${esc(sub)}</small>` : ''}`;
+    $('submitRetry').classList.toggle('hidden', kind !== 'bad');
+  }
+
+  // final run: send the score to the platform (retry button calls this again)
+  async sendScore() {
+    const S = this.session;
+    if (!S.final || this.submitted || this.submitting || this.finalScore == null) return;
+    this.submitting = true;
+    this.submitStatus('busy', 'SAVING YOUR SCORE');
+    const res = await submitScore(S, this.finalScore, this.runTime || 0);
+    this.submitting = false;
+    if (res.ok) {
+      this.submitted = true;
+      this.submitStatus('ok', S.test ? 'TEST OK · NOTHING SAVED' : 'SCORE SAVED', res.messages.join(' · '));
+      if (S.test) {
+        // test links never lock the player out
+        try {
+          localStorage.removeItem(doneKey(S));
+        } catch {}
+      } else {
+        try {
+          localStorage.setItem(doneKey(S), JSON.stringify({ status: 'done', score: this.finalScore, wave: this.wave, kills: this.kills, at: Date.now() }));
+        } catch {}
+      }
+    } else this.submitStatus('bad', 'COULD NOT SAVE YOUR SCORE', res.messages.join(' · '));
+  }
+
+  openBoard() {
+    if (!this.session.board) return;
+    try {
+      // inside the platform's iframe: open the leaderboard in the whole tab
+      window.top.location.href = this.session.board;
+    } catch {
+      location.href = this.session.board;
+    }
   }
 
   restart() {
@@ -793,24 +911,37 @@ export class Game {
     this.show('breakBox', false);
     const score = this.score + Math.floor(this.maxS);
     this.finalScore = score;
-    const best = Number(localStorage.getItem('bc-best') || 0);
-    const isBest = score > best;
-    if (isBest) {
-      localStorage.setItem('bc-best', score);
-      localStorage.setItem('bc-bestWave', this.wave);
+    const S = this.session;
+    let label;
+    if (S.final) label = 'YOUR FINAL SCORE';
+    else {
+      // trial: personal best stays on this device only
+      const best = Number(localStorage.getItem('bc-best') || 0);
+      const isBest = score > best;
+      if (isBest) {
+        localStorage.setItem('bc-best', score);
+        localStorage.setItem('bc-bestWave', this.wave);
+      }
+      label = isBest ? 'NEW BEST SCORE!' : `SCORE · BEST ${Math.max(best, score)}`;
     }
+    $('overTitle').textContent = 'THE CITY TOOK YOU';
     $('overStats').innerHTML = `
       <div><b>${this.wave}</b><span>WAVE</span></div>
       <div><b>${this.kills}</b><span>KILLS</span></div>
       <div><b>${this.headshots}</b><span>HEADSHOTS</span></div>
       <div><b>${Math.floor(this.maxS)} m</b><span>DISTANCE</span></div>
-      <div class="best"><b>${score}</b><span>${isBest ? 'NEW BEST SCORE!' : `SCORE · BEST ${Math.max(best, score)}`}</span></div>`;
+      <div class="best"><b>${score}</b><span>${label}</span></div>`;
+    $('submitBox').classList.add('hidden');
+    if (S.final) {
+      this.saveFinalProgress('running'); // kept until the platform confirms the save
+      this.sendScore();
+    } // trial scores are never sent anywhere
     this.after(1.8, () => {
       $('lowHp').classList.remove('on');
       this.show('hud', false);
       this.show('over', true);
     });
-    this.post('gameover', { wave: this.wave, kills: this.kills, headshots: this.headshots, distance: Math.floor(this.maxS), score });
+    this.post('gameover', { mode: S.mode, wave: this.wave, kills: this.kills, headshots: this.headshots, distance: Math.floor(this.maxS), score, timeTaken: Math.round((this.runTime || 0) * 10) / 10 });
   }
 
   // tell a hosting platform (iframe parent) what happened
@@ -905,6 +1036,12 @@ export class Game {
   }
 
   updatePlay(dt) {
+    this.runTime += dt;
+    this.saveT = (this.saveT || 0) - dt;
+    if (this.saveT <= 0 && this.session.final) {
+      this.saveT = 1;
+      this.saveFinalProgress('running');
+    }
     const P = this.cfg.player;
     // movement: joystick / keys. Forward-back along the road (with a limit on how
     // far back) and sideways across it.
@@ -973,7 +1110,7 @@ export class Game {
 
   updateCamera(dt) {
     const cam = this.camera;
-    if (this.state === 'menu') {
+    if (this.state === 'menu' || this.state === 'done') {
       this.road.toWorld(0, 0, 1.7, cam.position);
       this.road.toWorld(12, Math.sin(this.time * 0.15) * 2, 1.9 + Math.sin(this.time * 0.23) * 0.3, _v);
       cam.lookAt(_v);
@@ -1006,7 +1143,7 @@ export class Game {
     if (this.previewFocus) r.info.reset();
     r.clear();
     r.render(this.scene, this.camera);
-    const gun = this.state !== 'menu' && !(this.state === 'preview' && this.previewFocus !== 'weapons');
+    const gun = this.state !== 'menu' && this.state !== 'done' && !(this.state === 'preview' && this.previewFocus !== 'weapons');
     if (gun && this.view && this.view.root.visible) {
       r.clearDepth();
       r.render(this.view.scene, this.view.camera);
@@ -1180,3 +1317,5 @@ export class Game {
     }
   }
 }
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);

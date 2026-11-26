@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="fbg" cx="50%" cy="40%" r="75%">
+      <stop offset="0" stop-color="#2a0409"/><stop offset=".55" stop-color="#0d0205"/><stop offset="1" stop-color="#030204"/>
+    </radialGradient>
+    <radialGradient id="fmoon" cx="42%" cy="38%" r="70%">
+      <stop offset="0" stop-color="#ff6a4a"/><stop offset=".45" stop-color="#e0162e"/><stop offset="1" stop-color="#6a0012"/>
+    </radialGradient>
+    <radialGradient id="fhalo" cx="50%" cy="50%" r="50%">
+      <stop offset=".45" stop-color="#ff1e3c" stop-opacity=".55"/><stop offset="1" stop-color="#ff1e3c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ffog" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3a0610" stop-opacity="0"/><stop offset="1" stop-color="#3a0610" stop-opacity=".55"/>
+    </linearGradient>
+    <filter id="frim" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#ff2a3a" flood-opacity=".9"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="#0d0205"/>
+  <circle cx="256" cy="226" r="168" fill="url(#fmoon)"/>
+  <g fill="#050204" stroke="#050204" transform="translate(-26 18) scale(1.1)">
+  <path d="M226 512 L236 404 L290 404 L300 512Z"/>
+  <path d="M206 512 L214 446 L204 430 L222 424 L218 408 L240 416 L252 402 L266 414 L282 400 L294 416 L312 410 L306 428 L320 438 L310 450 L318 512Z"/>
+  <path d="M232 410 C212 372 210 336 222 312 L246 298 L290 298 C312 314 318 352 298 410Z"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M232 322 L214 286 L196 268 L188 246" stroke-width="19"/>
+    <path d="M247 308 L238 258 L222 228 L216 204" stroke-width="21"/>
+    <path d="M266 304 L268 246 L256 210 L258 184" stroke-width="22"/>
+    <path d="M284 310 L298 262 L314 236 L312 212" stroke-width="21"/>
+    <path d="M298 356 L328 338 L344 314 L360 304" stroke-width="20"/>
+  </g>
+  <g fill="#050204">
+    <circle cx="214" cy="286" r="11.5"/><circle cx="238" cy="258" r="12.5"/><circle cx="268" cy="246" r="13"/><circle cx="298" cy="262" r="12.5"/><circle cx="328" cy="338" r="12"/>
+    <path d="M180 250 L180 230 L196 242Z"/><path d="M207 208 L210 186 L225 204Z"/><path d="M248 188 L258 164 L268 186Z"/><path d="M302 214 L316 194 L322 214Z"/><path d="M356 296 L380 296 L364 314Z"/>
+  </g></g></svg>

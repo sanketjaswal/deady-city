@@ -111,6 +111,18 @@ app.use('/api', (_q, res) => res.status(404).json({ error: 'Not found' }));
 // Built game + admin (npm run build → dist/).
 const dist = path.join(root, 'dist');
 if (fs.existsSync(dist)) {
+  // The game page with absolute link-preview URLs (WhatsApp & co. need them).
+  // PUBLIC_URL wins; otherwise the address the visitor used (Heroku sends x-forwarded-*).
+  const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const sendPage = (req, res) => {
+    const proto = String(req.headers['x-forwarded-proto'] || req.protocol).split(',')[0].trim();
+    const host = String(req.headers['x-forwarded-host'] || req.headers.host || '').split(',')[0].trim();
+    const origin = (process.env.PUBLIC_URL || `${proto}://${host}`).replace(/\/$/, '');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.send(page.replaceAll('__ORIGIN__', origin));
+  };
+  app.get(['/', '/index.html'], sendPage);
   app.use('/assets', express.static(path.join(dist, 'assets'), { immutable: true, maxAge: '1y' }));
   app.use(express.static(dist, { maxAge: 0 }));
   app.get('/admin', (_q, res) => res.sendFile(path.join(dist, 'admin.html')));

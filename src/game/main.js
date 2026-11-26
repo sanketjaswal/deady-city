@@ -1,4 +1,4 @@
-import { DEFAULTS, deepMerge } from '../shared/defaults.js';
+import { DEFAULTS, deepMerge, migrateConfig } from '../shared/defaults.js';
 import { Game } from './game.js';
 
 // API base: ?api=https://host (for embedding the static build elsewhere), else
@@ -12,7 +12,7 @@ async function loadConfig() {
     const to = setTimeout(() => ctl.abort(), 3500);
     const r = await fetch(`${apiBase}/api/config`, { signal: ctl.signal, cache: 'no-cache' });
     clearTimeout(to);
-    if (r.ok) return deepMerge(DEFAULTS, await r.json());
+    if (r.ok) return migrateConfig(deepMerge(DEFAULTS, await r.json()));
   } catch (e) {
     console.info('[config] using defaults (no server config):', e.message || e);
   }
@@ -20,6 +20,18 @@ async function loadConfig() {
 }
 
 const fill = document.getElementById('loadFill');
+
+// The loading screen is the opening animation. Let it finish (about 2.7 s from
+// page start) before fading into the home screen, even when loading is quick.
+const INTRO_MS = 2700;
+function endIntro() {
+  const el = document.getElementById('loading');
+  const wait = Math.max(0, INTRO_MS - performance.now());
+  setTimeout(() => {
+    el.classList.add('out');
+    setTimeout(() => el.classList.add('hidden'), 750);
+  }, wait);
+}
 const progress = (p) => (fill.style.width = `${Math.round(p * 100)}%`);
 
 // Admin live preview: ?preview=weapons|lighting|world|home. Settings come from the
@@ -57,6 +69,7 @@ function waitForAdmin() {
     return;
   }
   if (previewFocus) {
+    document.getElementById('loading').classList.add('hidden');
     game.startPreview(previewFocus);
     window.addEventListener('message', (e) => {
       if (e.source !== window.parent || e.data?.type !== 'bc-config') return;
@@ -64,5 +77,6 @@ function waitForAdmin() {
     });
     return;
   }
+  endIntro();
   if (params.get('autostart') === '1') game.startRun();
 })();
