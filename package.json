@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "node server/index.js",
     "heroku-postbuild": "npm install --include=dev && npm run build",
-    "push-live": "node scripts/push-to-live.mjs"
+    "push-live": "node scripts/push-to-live.mjs",
+    "seed": "node scripts/make-seed.mjs"
   },
   "engines": {
     "node": "20.x"

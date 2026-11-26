@@ -22,6 +22,28 @@ const SECRET = process.env.ADMIN_SECRET || PASSWORD + ':blackout';
 if (!process.env.ADMIN_PASSWORD) console.warn('[admin] ADMIN_PASSWORD not set: the admin password is "admin". Set it before hosting.');
 
 const storage = await createStorage();
+
+// seed/ = the admin setup committed to git (npm run seed). When seed/config.json
+// changed since it was last applied, it replaces the stored settings, so a
+// deploy always brings the committed setup. Edits made later in the live admin
+// stay until the next seed change. Seed files are served as uploads.
+const seedDir = path.join(root, 'seed');
+try {
+  const raw = fs.readFileSync(path.join(seedDir, 'config.json'));
+  const hash = crypto.createHash('sha1').update(raw).digest('hex').slice(0, 12);
+  const current = await storage.getConfig();
+  if (!current || current._seed !== hash) {
+    await storage.setConfig({ ...JSON.parse(raw), _seed: hash });
+    console.log(`[seed] applied seed/config.json (${hash})`);
+  }
+} catch (e) {
+  if (e.code !== 'ENOENT') console.warn('[seed] could not apply seed/config.json:', e.message);
+}
+function seedFile(name) {
+  const p = path.join(seedDir, 'uploads', path.basename(name));
+  if (!fs.existsSync(p)) return null;
+  return { stream: fs.createReadStream(p), size: fs.statSync(p).size };
+}
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
@@ -96,7 +118,7 @@ app.delete('/api/files/:name', auth, async (req, res) => {
 });
 
 app.get('/uploads/:name', async (req, res) => {
-  const f = await storage.openFile(req.params.name);
+  const f = (await storage.openFile(req.params.name)) || seedFile(req.params.name);
   if (!f) return res.sendStatus(404);
   res.setHeader('Content-Type', mimeOf(req.params.name));
   res.setHeader('Content-Length', f.size);

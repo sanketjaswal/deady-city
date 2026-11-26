@@ -114,6 +114,17 @@ The game reads its link when it loads (`src/game/platform.js`):
 Example final link:
 `https://<app>.herokuapp.com/?id=player%40mail.com%7CPlayer%20Name%7CTeam%20A&game=Dead%20City&admin=<base64 api url>&platform=<base64 leaderboard url>`
 
+## Ship your admin setup with the code (seed)
+
+Settings and uploads made in the admin on your computer live in `data/`, which is not in git. To ship them with every deploy:
+
+```
+npm run seed        # copies data/config.json + the files it uses into seed/
+git add seed && git commit -m "Update game setup" && git push
+```
+
+On start the server loads `seed/config.json` into its storage whenever it changed since the last deploy (the live settings are replaced by it), and serves `seed/uploads/` files. Changes made later in the live admin stay until the next seed change.
+
 ## Copy your local setup to the live game
 
 Settings and uploads made in the admin on your computer are stored in `data/` and never reach the live game by themselves (the live game has its own database). To copy them:

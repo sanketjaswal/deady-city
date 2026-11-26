@@ -28,6 +28,11 @@ export class Sound {
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.applyVolumes();
+    // some browsers (iOS, games inside another site's frame, background tabs) keep
+    // or put the audio on hold: wake it up on every tap / key
+    const wake = () => c.state !== 'running' && c.resume().catch(() => {});
+    for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { passive: true });
+    document.addEventListener('visibilitychange', () => !document.hidden && wake());
     // uploaded overrides
     for (const [k, url] of Object.entries(this.cfg.files || {})) {
       if (!url) continue;

@@ -1,0 +1,461 @@
+{
+  "general": {
+    "title1": "DEAD",
+    "title2": "CITY",
+    "tagline": "The lights went out. They came out.",
+    "goText": "GO HUNTING!"
+  },
+  "player": {
+    "maxHealth": 100,
+    "moveSpeed": 4,
+    "backLimit": 14,
+    "kitHeal": 50,
+    "criticalPct": 15,
+    "recoverTo": 15,
+    "recoverSeconds": 6,
+    "rewardEvery": 2,
+    "headshotMul": 2
+  },
+  "platform": {
+    "finalRuns": 3
+  },
+  "waves": {
+    "baseCount": 6,
+    "countPerWave": 3,
+    "maxAlive": 7,
+    "maxAliveCap": 14,
+    "spawnInterval": 2.4,
+    "spawnIntervalMin": 0.8,
+    "damageGrowth": 0.1,
+    "healthGrowth": 0.08,
+    "speedGrowth": 0.03,
+    "runnerFromWave": 2,
+    "bruteFromWave": 3,
+    "windowChance": 0.3,
+    "breakSeconds": 10,
+    "spawnAhead": 34
+  },
+  "zombies": {
+    "walker": {
+      "model": "/uploads/mwx3ful06bkl-copzombie_l_actisdato.fbx",
+      "modelYaw": 0,
+      "modelScale": 1,
+      "inPlace": true,
+      "autoMoves": false,
+      "tint": "#ff0000",
+      "tintStrength": 0.12,
+      "glowColor": "#800000",
+      "glow": 0.1,
+      "pulseSpeed": 0.85,
+      "pulseAmount": 0.75,
+      "eyeColor": "#ff3b2f",
+      "eyeGlow": 4,
+      "haloColor": "#e1ff00",
+      "halo": 0.05,
+      "haloSize": 0.55,
+      "anims": {
+        "idle": {
+          "file": "",
+          "clip": "",
+          "speed": 1
+        },
+        "walk": {
+          "file": "hgakd1z1",
+          "clip": "",
+          "speed": 2
+        },
+        "run": {
+          "file": "yw3rvfgq",
+          "clip": "",
+          "speed": 1.1
+        },
+        "hit": {
+          "file": "qhqpr1so",
+          "clip": "",
+          "speed": 2.5
+        },
+        "attack": {
+          "file": "83ll2jxp",
+          "clip": "",
+          "speed": 2
+        },
+        "death": {
+          "file": "d26x6yuk",
+          "clip": "",
+          "speed": 1.8
+        },
+        "jump": {
+          "file": "igupr67q",
+          "clip": "",
+          "speed": 1
+        }
+      },
+      "label": "Walker",
+      "health": 60,
+      "speed": 1.35,
+      "damage": 12,
+      "height": 1.8,
+      "score": 10
+    },
+    "runner": {
+      "model": "/uploads/mwx5rhkdpkz4-Yaku_J_Ignite.fbx",
+      "modelYaw": 0,
+      "modelScale": 1,
+      "inPlace": true,
+      "autoMoves": true,
+      "tint": "#ffffff",
+      "tintStrength": 0.74,
+      "glowColor": "#ff2a2a",
+      "glow": 0.05,
+      "pulseSpeed": 2.8,
+      "pulseAmount": 0.4,
+      "eyeColor": "#23d126",
+      "eyeGlow": 1.6,
+      "haloColor": "#2eff46",
+      "halo": 0.05,
+      "haloSize": 0.5,
+      "anims": {
+        "idle": {
+          "file": "hgakd1z1",
+          "clip": "",
+          "speed": 1
+        },
+        "walk": {
+          "file": "hgakd1z1",
+          "clip": "",
+          "speed": 2
+        },
+        "run": {
+          "file": "yw3rvfgq",
+          "clip": "",
+          "speed": 1.7
+        },
+        "hit": {
+          "file": "y1rriv91",
+          "clip": "",
+          "speed": 1.5
+        },
+        "attack": {
+          "file": "rzi06qlm",
+          "clip": "",
+          "speed": 1.5
+        },
+        "death": {
+          "file": "4kikn36w",
+          "clip": "",
+          "speed": 1
+        },
+        "jump": {
+          "file": "igupr67q",
+          "clip": "",
+          "speed": 1
+        }
+      },
+      "label": "Runner",
+      "health": 40,
+      "speed": 3.8,
+      "damage": 8,
+      "height": 1.75,
+      "score": 15
+    },
+    "brute": {
+      "model": "/uploads/mwx489jl9m70-Pumpkinhulk_L_Shaw.fbx",
+      "modelYaw": 0,
+      "modelScale": 1,
+      "inPlace": true,
+      "autoMoves": true,
+      "tint": "#ff0000",
+      "tintStrength": 0.18,
+      "glowColor": "#ff4000",
+      "glow": 0.05,
+      "pulseSpeed": 1.3,
+      "pulseAmount": 0.9,
+      "eyeColor": "#1eff00",
+      "eyeGlow": 1.6,
+      "haloColor": "#ff2929",
+      "halo": 0.15,
+      "haloSize": 0.5,
+      "anims": {
+        "idle": {
+          "file": "",
+          "clip": "",
+          "speed": 1
+        },
+        "walk": {
+          "file": "kkczahs7",
+          "clip": "",
+          "speed": 1
+        },
+        "run": {
+          "file": "yw3rvfgq",
+          "clip": "",
+          "speed": 1
+        },
+        "hit": {
+          "file": "y1rriv91",
+          "clip": "",
+          "speed": 1
+        },
+        "attack": {
+          "file": "fxggh7et",
+          "clip": "",
+          "speed": 1.5
+        },
+        "death": {
+          "file": "ewizm52l",
+          "clip": "",
+          "speed": 1.2
+        },
+        "jump": {
+          "file": "7w4k226w",
+          "clip": "",
+          "speed": 1
+        }
+      },
+      "label": "Brute",
+      "health": 240,
+      "speed": 0.95,
+      "damage": 26,
+      "height": 3,
+      "score": 40
+    }
+  },
+  "weapons": {
+    "start": "pocket",
+    "list": {
+      "revolver": {
+        "name": "Night Warden .38",
+        "shape": "revolver",
+        "damage": 34,
+        "fireDelay": 0.42,
+        "mag": 6,
+        "reload": 1.6,
+        "image": ""
+      },
+      "service": {
+        "name": "Patrol 9mm",
+        "shape": "pistol",
+        "damage": 22,
+        "fireDelay": 0.24,
+        "mag": 12,
+        "reload": 1.35,
+        "image": ""
+      },
+      "cannon": {
+        "name": "Hand Cannon .50",
+        "shape": "cannon",
+        "damage": 58,
+        "fireDelay": 0.7,
+        "mag": 7,
+        "reload": 2,
+        "image": ""
+      },
+      "hornet": {
+        "name": "Hornet Auto",
+        "shape": "auto",
+        "damage": 14,
+        "fireDelay": 0.11,
+        "mag": 18,
+        "reload": 1.55,
+        "image": ""
+      },
+      "pocket": {
+        "name": "Pocket .45",
+        "shape": "compact",
+        "damage": 28,
+        "fireDelay": 0.32,
+        "mag": 8,
+        "reload": 1,
+        "image": ""
+      }
+    }
+  },
+  "lighting": {
+    "exposure": 0.45,
+    "ambientColor": "#ff7b00",
+    "ambient": 1.2,
+    "moonColor": "#ffffff",
+    "moon": 0.1,
+    "fogColor": "#190000",
+    "fogDensity": 0.042,
+    "flashlight": true,
+    "flashlightColor": "#e6edff",
+    "flashlightIntensity": 45,
+    "flashlightAngle": 42,
+    "flashlightRange": 29,
+    "streetLightColor": "#fbee60",
+    "streetLightIntensity": 0.8,
+    "lampsOffPct": 35,
+    "lampsFlickerPct": 79,
+    "flickerSpeed": 2.6,
+    "realLampLights": 2,
+    "zombieLights": 4,
+    "zombieLightStrength": 2.55,
+    "windowGlowColor": "#ff1a1a",
+    "leapGlow": 1.4,
+    "windowColor": "#5b4d39",
+    "windowsLitPct": 10,
+    "signsFlicker": true,
+    "muzzleFlash": true
+  },
+  "sound": {
+    "master": 0.8,
+    "sfx": 0.9,
+    "music": 0.45,
+    "ambience": 0.6,
+    "musicOn": true,
+    "ambienceOn": true,
+    "heartbeatBelow": 25,
+    "files": {
+      "shot": "/uploads/mwx8celp5o64-pistol_sound.mp3",
+      "empty": "/uploads/mwx8ci00cpw1-empty_gun_shot.mp3",
+      "reload": "/uploads/mwx8ckxmhvzr-reload_sound.mp3",
+      "groan": "/uploads/mwx8cnvgi1qv-zombie_basic_sound.mp3",
+      "zombieHit": "",
+      "zombieDie": "/uploads/mwx8cryaur3k-zombie_death_sound.mp3",
+      "hurt": "/uploads/mwx8dztb2cdu-hurt_player_sound.mp3",
+      "heal": "/uploads/mwx8eo0x193i-heal_sound.mp3",
+      "coin": "/uploads/mwx8fo3k9rlr-coin_sound.mp3",
+      "glass": "/uploads/mwx8gzo0q676-window_break_sound.mp3",
+      "waveStart": "/uploads/mwx8i233p103-wave_start.mp3",
+      "waveClear": "/uploads/mwx8islm8o74-wave_end.mp3",
+      "music": "",
+      "ambience": ""
+    }
+  },
+  "world": {
+    "roadCurve": 2.5,
+    "halloween": true,
+    "grassDensity": 3,
+    "leafDensity": 3,
+    "propDensity": 2.6,
+    "viewChunks": 4
+  },
+  "performance": {
+    "maxPixelRatio": 1.75,
+    "antialias": false,
+    "autoQuality": true
+  },
+  "animations": [
+    {
+      "id": "hgakd1z1",
+      "name": "Zombie Walk",
+      "url": "/uploads/mwx3dw1oohy8-Zombie_Walk.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "yw3rvfgq",
+      "name": "Zombie Run",
+      "url": "/uploads/mwx3lgclruld-Zombie_Run.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "83ll2jxp",
+      "name": "Zombie Attack",
+      "url": "/uploads/mwx3ls26ssxf-Zombie_Attack.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "d26x6yuk",
+      "name": "Zombie Death",
+      "url": "/uploads/mwx3qxgql868-Zombie_Death.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "qhqpr1so",
+      "name": "Zombie Reaction Hit",
+      "url": "/uploads/mwx3zj4rq7lj-Zombie_Reaction_Hit.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "igupr67q",
+      "name": "Jumping Down",
+      "url": "/uploads/mwx4ape6e81t-Jumping_Down.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "fxggh7et",
+      "name": "Zombie Attack Heavy",
+      "url": "/uploads/mwx4f7dtf7ho-Zombie_Attack_Heavy.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "xah4z23z",
+      "name": "Mutant Run",
+      "url": "/uploads/mwx4rusmfu5e-Mutant_Run.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "kkczahs7",
+      "name": "Mutant Walking",
+      "url": "/uploads/mwx4u0k1qumf-Mutant_Walking.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "7w4k226w",
+      "name": "Mutant Jump Attack",
+      "url": "/uploads/mwx4w3s5nmmz-Mutant_Jump_Attack.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "ewizm52l",
+      "name": "Mutant Dying",
+      "url": "/uploads/mwx4wgf6s8gg-Mutant_Dying.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "rzi06qlm",
+      "name": "Mutant Swiping",
+      "url": "/uploads/mwx4xvtkf5mb-Mutant_Swiping.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "xubtenat",
+      "name": "Jumping Down 2",
+      "url": "/uploads/mwx4yggtnnnn-Jumping_Down_2.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "y1rriv91",
+      "name": "Mutant Reaction Hit",
+      "url": "/uploads/mwx5b7xuvh2j-Mutant_Reaction_Hit.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    },
+    {
+      "id": "4kikn36w",
+      "name": "Standing Death Left 01",
+      "url": "/uploads/mwx60nb29z90-Standing_Death_Left_01.fbx",
+      "clips": [
+        "mixamo.com"
+      ]
+    }
+  ]
+}
