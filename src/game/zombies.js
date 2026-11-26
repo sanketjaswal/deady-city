@@ -77,6 +77,7 @@ export class Zombies {
       idle,
     };
     z.hp = z.maxHp;
+    z.kb = null;
     z.inst.reset();
     z.inst.root.visible = true;
     z.inst.root.scale.setScalar(1);
@@ -141,6 +142,13 @@ export class Zombies {
       const z = this.list[i];
       z.t += dt;
       z.slowT -= dt;
+      // thrown back by a bloater blast
+      if (z.kb && z.kb.t > 0 && z.state !== 'dead' && z.state !== 'gone') {
+        z.kb.t -= dt;
+        const f = Math.max(0, z.kb.t / 0.35);
+        z.s += z.kb.s * f * dt * 2;
+        z.x = Math.max(-LANE, Math.min(LANE, z.x + z.kb.x * f * dt * 2));
+      }
       const spd = z.speed * (z.slowT > 0 ? 1 - g.perks.slow : 1);
       const root = z.inst.root;
       switch (z.state) {
@@ -433,7 +441,18 @@ export class Zombies {
     for (const o of [...this.list]) {
       if (o === z || o.state === 'dead' || o.state === 'gone' || o.idle !== z.idle) continue;
       const od = Math.hypot(o.s - z.s, o.x - z.x);
-      if (od < R) this.damage(o, (c.blastZombieDamage ?? 140) * (1 - (od / R) * 0.6), o.inst.root.position.clone().setY(o.inst.root.position.y + 1.2));
+      if (od >= R) continue;
+      const hit = o.inst.root.position.clone().setY(o.inst.root.position.y + 1.2);
+      this.g.effects.burst(hit, { n: 10, color: [0.35, 0.5, 0.05], speed: 2, up: 0.8 }); // splashed with green gore
+      const killed = this.damage(o, (c.blastZombieDamage ?? 140) * (1 - (od / R) * 0.6), hit);
+      if (killed || o.state === 'gone') continue;
+      // survivors are thrown back and stagger
+      const k = (1 - od / R) * (o.type === 'brute' ? 4.5 : 9), n = od || 1;
+      o.kb = { s: ((o.s - z.s) / n) * k, x: ((o.x - z.x) / n || Math.random() - 0.5) * k, t: 0.35 };
+      if (o.state === 'walk') {
+        o.staggerT = o.type === 'brute' ? 0.5 : 0.9;
+        o.inst.play('hit', { fade: 0.05, restart: true });
+      }
     }
   }
 

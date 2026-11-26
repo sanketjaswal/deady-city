@@ -284,7 +284,7 @@ const RENDER = {
         field(`${P}.score`, 'Points per kill', 'range', { min: 0, max: 200 })),
       zType === 'bloater' ? card('Blast', 'Damage per hit (above) is the blast damage to you at the centre; it gets smaller towards the edge. Shot down far away, it bursts without hurting you.',
         field(`${P}.blastRadius`, 'Blast radius (m)', 'range', { min: 1, max: 8, step: 0.1 }),
-        field(`${P}.blastZombieDamage`, 'Damage to other zombies', 'range', { min: 0, max: 500, step: 5, help: 'At the centre. Zombies killed by the blast count as your kills.' }),
+        field(`${P}.blastZombieDamage`, 'Damage to other zombies', 'range', { min: 0, max: 500, step: 5, help: 'At the centre, less towards the edge. Whether it bursts by itself or is shot, zombies in the blast take damage; survivors are thrown back and stagger. Zombies it kills count as your kills.' }),
         field(`${P}.fuse`, 'Swell time (s)', 'range', { min: 0.3, max: 3, step: 0.05, help: 'How long it swells before bursting: the player\'s warning to back off.' })) : '',
       card('3D model', 'Rigged model for this zombie. Leave empty to use the built-in zombie.',
         field(`${P}.model`, 'Model file', 'upload', { accept: '.glb,.gltf,.fbx', none: 'Built-in zombie', after: () => setTimeout(renderAnims, 50) }),
